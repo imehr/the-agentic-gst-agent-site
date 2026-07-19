@@ -1,0 +1,543 @@
+<section class="content" id="chapter-02">
+  <h2 class="section-title"><span class="num">02</span> The GST Orchestrator and the ITC Engine</h2>
+  <p class="section-en">Fan-out from gst-orchestrator to specialist agents, the ITC engine as deterministic core, and RED/AMBER/GREEN routing</p>
+  <p class="section-intro">Every GST obligation a practice handles — classifying a supply, computing an ITC claim, preparing a BAS, ruling on a going concern — starts at the same entry point: the gst-orchestrator. The orchestrator does not classify, compute, or lodge. Its job is to receive a transaction list, understand what kind of GST question each line is asking, and route it to the right specialist agent. Those specialist agents do the reasoning and the drafting, but they do not produce regulated figures. Figures come from one place only: the ITC engine. That separation — between agents that reason and an engine that computes — is the architectural spine of this book. This chapter walks through the full flow, from the slash command a practitioner types to the provenance-wrapped output that arrives at the H1 gate.</p>
+
+  <hr />
+
+  <h3>The gst-orchestrator — inputs and routing</h3>
+
+  <p>The gst-orchestrator is the single ingress point for all GST work in the stack. A practitioner initiates a session with a slash command and a transaction list. The orchestrator parses the list, identifies the GST question each transaction raises, and fans out to the appropriate specialist agent. It never answers a GST question itself.</p>
+
+  <p>The orchestrator receives three categories of input:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Input category</th>
+        <th>Examples</th>
+        <th>Orchestrator action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Transaction list</td>
+        <td>Supplier invoices, sales receipts, journal entries</td>
+        <td>Parse, classify by question type, fan out</td>
+      </tr>
+      <tr>
+        <td>Context metadata</td>
+        <td>Entity name, ABN, registration status, BAS period</td>
+        <td>Attach to every downstream agent call</td>
+      </tr>
+      <tr>
+        <td>Practitioner flags</td>
+        <td>margin-scheme election, going-concern indicator, manual overrides</td>
+        <td>Pass to specialist agent; do not interpret</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The slash command interface looks like this:</p>
+
+  <pre><code>/gst-classify --entity "Harbour Digital Pty Ltd" --abn 12345678901 --period 2026-Q2 --file transactions.csv</code></pre>
+
+  <p>The orchestrator reads the transaction CSV, produces a routing manifest, and dispatches specialist agents in parallel where the questions are independent. The routing manifest drives everything that follows.</p>
+
+  <pre><code>{
+  "session_id": "gst-2026-q2-hd-001",
+  "entity": "Harbour Digital Pty Ltd",
+  "abn": "12345678901",
+  "period": "2026-Q2",
+  "routing": [
+    { "line_ref": "INV-0041", "agent": "supply-classifier-agent", "question": "supply_type" },
+    { "line_ref": "PUR-0088", "agent": "itc-agent",               "question": "itc_claim"  },
+    { "line_ref": "PUR-0089", "agent": "itc-agent",               "question": "itc_claim"  },
+    { "line_ref": "SAL-0012", "agent": "margin-scheme-agent",     "question": "margin_gst" },
+    { "line_ref": "IMP-0003", "agent": "cross-border-agent",      "question": "crossborder_obligation" }
+  ]
+}</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> Practitioners sometimes ask why the orchestrator needs a separate routing step — why not just call a single "GST agent" and let it figure everything out? The answer is fault isolation. When each line goes to a specialist agent, a mis-classification on one line does not contaminate the computation on another. The routing manifest is also an audit artefact: it records, at the session level, exactly which agent handled each line and why.</p>
+  </div>
+
+  <hr />
+
+  <h3>Specialist fan-out — supply-classifier, ITC, BAS, margin scheme, cross-border</h3>
+
+  <p>The five specialist agents in the stack each own a well-defined slice of the GST problem. They share one constraint: none of them may assert a regulated GST figure. Classification, reasoning, and drafting are theirs. Computation belongs to the ITC engine.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Agent</th>
+        <th>Owns</th>
+        <th>Calls ITC engine for figures?</th>
+        <th>Primary statutory reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>supply-classifier-agent</td>
+        <td>Supply type classification (taxable / GST-free / input-taxed)</td>
+        <td>No — classification only</td>
+        <td>s9-5, Div 38, Div 40 GSTA 1999</td>
+      </tr>
+      <tr>
+        <td>itc-agent</td>
+        <td>ITC eligibility, apportionment method selection, annual adjustment trigger</td>
+        <td>Yes — all ITC figures</td>
+        <td>s11-5, s11-15, Div 129 GSTA 1999</td>
+      </tr>
+      <tr>
+        <td>bas-agent</td>
+        <td>BAS field population, GST label mapping, lodgement readiness check</td>
+        <td>Yes — G1, G2, G10, G11 figures</td>
+        <td>s31-5 GSTA 1999; ATO BAS instructions</td>
+      </tr>
+      <tr>
+        <td>margin-scheme-agent</td>
+        <td>Margin scheme eligibility, margin calculation, election status</td>
+        <td>Yes — margin GST figure</td>
+        <td>Div 75 GSTA 1999</td>
+      </tr>
+      <tr>
+        <td>cross-border-agent</td>
+        <td>Non-resident registration obligation, digital services, low-value goods, reverse charge</td>
+        <td>Yes — GST obligation figure</td>
+        <td>s84-5 GSTA 1999; Div 84 GSTA 1999</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>When an agent receives its routed question, it follows a four-step cycle:</p>
+
+  <pre><code>1. READ  — load transaction data and context metadata
+2. REASON — apply statutory test; form a classification or eligibility conclusion
+3. CALL   — if a figure is required, call itc_engine.compute() with structured parameters
+4. WRAP   — attach provenance envelope; assign RED/AMBER/GREEN confidence; return</code></pre>
+
+  <p>Step 3 is the critical constraint. The agent does not compute the figure itself and then call the engine to validate it. The engine computes; the agent receives. This is not a convention — it is enforced by the engine contract.</p>
+
+  <hr />
+
+  <h3>The ITC engine — deterministic core</h3>
+
+  <p>The ITC engine is the only component in the stack that produces a regulated GST figure. It is stateless, deterministic, and citation-aware. Given the same inputs, it will always return the same output. Given a statutory change (for example, a change to the RITC rate in Division 70 GSTA), the engine is updated and re-deployed; the agents are not.</p>
+
+  <p>The engine exposes a typed compute interface. Agents call it with a structured payload and receive a structured result. The engine never accepts a "please calculate the GST for this situation" string — it requires explicit parameters for every element of the formula.</p>
+
+  <pre><code>itc_engine.compute({
+  "formula":    "itc_full",
+  "gst_inclusive_price": 1100.00,
+  "creditable_purpose": 1.0,
+  "supply_type": "taxable",
+  "as_at_date": "2026-06-24"
+})</code></pre>
+
+  <p>The engine returns:</p>
+
+  <pre><code>{
+  "figure":         100.00,
+  "formula_used":   "GST-inclusive price ÷ 11",
+  "statutory_ref":  "s11-25 GSTA 1999",
+  "as_at_date":     "2026-06-24",
+  "no_override":    true,
+  "note":           "ITC = 1/11th of $1,100.00 GST-inclusive price at full creditable purpose"
+}</code></pre>
+
+  <p>The <code>no_override</code> flag in the response is not decorative. Any downstream agent that attempts to substitute its own figure for the engine's output is rejected at the integration layer. The provenance envelope carries the engine's figure unchanged to the practitioner. No agent in the stack can intercept and replace it.</p>
+
+  <div class="callout warning">
+    <p><strong>VERIFY (June 2026):</strong> The ITC formula (1/11th of the GST-inclusive price) is specified in s11-25 GSTA 1999. The margin scheme formula (1/11 of the margin) is specified in s75-10(1) GSTA 1999. These statutory references should be confirmed against the current consolidated GSTA before relying on engine output in a lodged BAS.</p>
+  </div>
+
+  <p>The engine supports the following formula identifiers:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Formula ID</th>
+        <th>Description</th>
+        <th>Statutory basis</th>
+        <th>When used</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>itc_full</code></td>
+        <td>GST-inclusive price ÷ 11, full creditable purpose</td>
+        <td>s11-25 GSTA 1999</td>
+        <td>Acquisition fully for taxable supply making</td>
+      </tr>
+      <tr>
+        <td><code>itc_apportioned</code></td>
+        <td>GST-inclusive price ÷ 11, multiplied by creditable purpose ratio</td>
+        <td>s11-30 GSTA 1999</td>
+        <td>Mixed-purpose acquisition</td>
+      </tr>
+      <tr>
+        <td><code>margin_gst</code></td>
+        <td>(Sale price − acquisition price) ÷ 11</td>
+        <td>s75-10(1) GSTA 1999</td>
+        <td>Margin scheme real property supply</td>
+      </tr>
+      <tr>
+        <td><code>gst_on_supply</code></td>
+        <td>GST-inclusive price ÷ 11</td>
+        <td>s9-70 GSTA 1999</td>
+        <td>Computing GST liability on a taxable supply</td>
+      </tr>
+      <tr>
+        <td><code>ritc_75</code></td>
+        <td>(GST-inclusive price ÷ 11) × 75%</td>
+        <td>Div 70 GSTA 1999</td>
+        <td>Reduced ITC on financial supply related acquisitions — verify current RITC rate</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The determinism-first principle reads like an engineering constraint, but it is really a professional obligations constraint wearing engineering clothes. A BAS agent who relies on an LLM's mental arithmetic to populate G10 is exposed to a false precision problem — the model can produce a figure that looks right but is slightly wrong in ways that compound across a large transaction list. The engine removes that exposure entirely. The ITC engine owns the figure.</p>
+  </div>
+
+  <hr />
+
+  <h3>Provenance envelope — citations and as-at dates</h3>
+
+  <p>Every output the stack produces — whether it is a supply classification, an ITC figure, or a BAS draft — is wrapped in a provenance envelope before it reaches the practitioner. The envelope is not a summary or a disclaimer. It is a machine-readable audit record that travels with the output through every downstream system.</p>
+
+  <p>The provenance envelope carries six fields:</p>
+
+  <pre><code>{
+  "session_id":      "gst-2026-q2-hd-001",
+  "line_ref":        "PUR-0088",
+  "agent":           "itc-agent",
+  "output": {
+    "figure":        363.64,
+    "formula_used":  "GST-inclusive price ÷ 11",
+    "statutory_ref": "s11-25 GSTA 1999",
+    "as_at_date":    "2026-06-24",
+    "no_override":   true
+  },
+  "confidence":      "GREEN",
+  "gate":            "H1 — BAS agent or registered tax agent lodges BAS"
+}</code></pre>
+
+  <p>The <code>as_at_date</code> field is required, not optional. The GST rules have changed more than once since the GSTA commenced in 1999. A figure computed under a superseded RITC rate or an outdated registration threshold is not just wrong — it is wrong in a way that the practitioner cannot detect without knowing when the computation was made. The as-at date makes that transparent.</p>
+
+  <p>The <code>gate</code> field specifies which human action is required before the output can be acted on. An output without a gate field is invalid. The orchestrator will not return an envelope that lacks a gate assignment.</p>
+
+  <div class="callout tip">
+    <p><strong>Practice note:</strong> When reviewing a stack output, check the <code>as_at_date</code> on every engine figure before lodging the BAS. If a session was started in one period and the BAS is not lodged until a rate change takes effect, the figures must be recomputed. The engine accepts a recompute call — pass the new as-at date and the session ID.</p>
+  </div>
+
+  <hr />
+
+  <h3>RED / AMBER / GREEN routing</h3>
+
+  <p>Every output in the stack carries a confidence assignment: RED, AMBER, or GREEN. The assignment is made by the specialist agent based on the clarity of the supply classification, the availability of the required inputs to the engine, and whether any mandatory gates are triggered by the facts. The assignment is not the practitioner's judgement — it is the agent's statement about the certainty of its own classification and the route the output must take.</p>
+
+  <p><strong>GREEN</strong> means the supply type is unambiguous, all engine inputs are available, and the ITC engine can compute the figure without further information. The H1 gate still applies at BAS lodgement — GREEN does not mean lodgement without a licensed practitioner. It means no additional practitioner review is needed before the figure is placed on the BAS draft.</p>
+
+  <p><strong>AMBER</strong> means the supply classification is ambiguous, the acquisition has a mixed purpose that requires a method election, or the facts raise a question that the agent cannot resolve from the transaction data alone. AMBER triggers the H3 gate: the output is held and presented to the practitioner for a classification decision before the engine computes. The practitioner's decision is recorded in the provenance envelope and the agent proceeds.</p>
+
+  <p><strong>RED</strong> means the output carries material risk, there is a conflict between classifications, or the facts trigger a mandatory H1 or H2 gate that cannot be satisfied within the automated stack. RED stops the session for that line. The output is presented to the practitioner with the specific action required. The session continues for all other lines.</p>
+
+  <pre><code>confidence_rules = {
+  "GREEN": [
+    "supply_type is unambiguous from transaction data",
+    "all engine inputs available",
+    "no going concern, margin scheme, or cross-border complexity",
+    "no H2 gate trigger"
+  ],
+  "AMBER": [
+    "supply_type ambiguous — multiple GSTA divisions possible",
+    "mixed creditable purpose — method election required",
+    "going concern indication — H3 gate required",
+    "margin scheme election present — H3 gate required"
+  ],
+  "RED": [
+    "conflicting classifications across agents",
+    "mandatory H1 gate: BAS lodgement or formal dispute",
+    "mandatory H2 gate: formal objection or ATO liability correspondence",
+    "engine compute failed — missing required input",
+    "no_override invariant triggered"
+  ]
+}</code></pre>
+
+  <div class="callout warning">
+    <p><strong>RED does not mean wrong.</strong> A RED assignment on a going concern sale does not mean the transaction is misclassified. It means the facts require H1 or H2 practitioner action before the stack can proceed. The agent is being honest about the limits of its classification authority — which is the behaviour you want.</p>
+  </div>
+
+  <hr />
+
+  <h3>The noOverride invariant</h3>
+
+  <p>The noOverride invariant is the single most important constraint in the stack. It states: no agent — not the orchestrator, not a specialist agent, not a downstream integration — may substitute its own figure for the ITC engine's output. The invariant is enforced at the integration layer, not by convention.</p>
+
+  <p>Here is what enforcement looks like. Suppose the supply-classifier-agent, having classified a supply as taxable, attempts to compute and return the GST itself:</p>
+
+  <pre><code>// Attempting to assert a figure — this will be rejected
+supply_classifier_agent.output = {
+  "supply_type": "taxable",
+  "gst_on_supply": 90.91,   // INVALID: agent asserting a regulated figure
+  "statutory_ref": "s9-5 GSTA 1999"
+}
+
+// Integration layer check
+if (output.gst_on_supply && !output.engine_ref) {
+  throw EngineContractViolation(
+    "Agent asserted a regulated GST figure without an engine reference. " +
+    "Route to itc_engine.compute() and attach the engine output."
+  )
+}</code></pre>
+
+  <p>The correct pattern is:</p>
+
+  <pre><code>// Correct pattern: agent classifies, engine computes
+supply_type_result = supply_classifier_agent.classify(transaction)
+// supply_type_result.figure is undefined — classification only
+
+if (supply_type_result.classification == "taxable") {
+  engine_result = itc_engine.compute({
+    "formula":            "gst_on_supply",
+    "gst_inclusive_price": transaction.amount,
+    "as_at_date":         "2026-06-24"
+  })
+  // engine_result.figure is the regulated output
+  // engine_result.no_override is true
+}</code></pre>
+
+  <p>The invariant exists because LLMs are probabilistic. A model that is 99.7% accurate on a GST arithmetic check will produce a wrong figure on roughly 1 in 330 computations. At a practice with 10,000 BAS line items per quarter, that is 30 wrong figures per period — a compliance liability the H1 gate cannot catch if the error is baked into the draft the practitioner reviews. The engine has no such error rate on arithmetic.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The noOverride invariant is not a vote of no-confidence in LLMs. It is a recognition that LLMs and deterministic engines have different comparative advantages. The LLM is better at reading an ambiguous invoice description and deciding whether it looks like a taxable or input-taxed supply. The engine is better at computing 1/11th of $3,747.00 without making a rounding error. Assign each task to the tool that is best at it.</p>
+  </div>
+
+  <hr />
+
+  <h3>Worked examples</h3>
+
+  <div class="example">
+    <p><strong>Example 2.1 — Priya (GREEN path, full ITC claim)</strong></p>
+    <p><em>Assumed-fact illustration only. Not tax advice.</em></p>
+    <p>Priya runs Harbour Digital Pty Ltd, a digital marketing agency registered for GST. In the June 2026 quarter she purchases a new server for $4,400 GST-inclusive ($4,000 + $400 GST). The acquisition is entirely for making taxable supplies.</p>
+    <p>The practitioner types:</p>
+    <pre><code>/gst-classify --entity "Harbour Digital Pty Ltd" --abn 12345678901 --period 2026-Q2 --file transactions.csv</code></pre>
+    <p>The gst-orchestrator reads the transaction list and routes PUR-0088 (the server purchase) to the itc-agent with question type <code>itc_claim</code>. The itc-agent reads the transaction data, applies the s11-5 GSTA 1999 creditable acquisition test, and determines the acquisition passes all conditions: it is made for a creditable purpose, by a registered entity, in the course of an enterprise. Creditable purpose = 1.0 (no private or input-taxed use).</p>
+    <p>The itc-agent calls the engine:</p>
+    <pre><code>itc_engine.compute({
+  "formula":             "itc_full",
+  "gst_inclusive_price": 4400.00,
+  "creditable_purpose":  1.0,
+  "supply_type":         "taxable",
+  "as_at_date":          "2026-06-24"
+})</code></pre>
+    <p>The engine returns:</p>
+    <pre><code>{
+  "figure":         400.00,
+  "formula_used":   "GST-inclusive price ÷ 11",
+  "statutory_ref":  "s11-25 GSTA 1999",
+  "as_at_date":     "2026-06-24",
+  "no_override":    true,
+  "note":           "ITC = 1/11th of $4,400.00 at full creditable purpose"
+}</code></pre>
+    <p>The provenance envelope is assembled:</p>
+    <pre><code>{
+  "line_ref":   "PUR-0088",
+  "agent":      "itc-agent",
+  "figure":     400.00,
+  "confidence": "GREEN",
+  "gate":       "H1 — BAS agent or registered tax agent lodges BAS"
+}</code></pre>
+    <p>The output is placed on the BAS draft at G11 (Non-capital purchases) with the ITC at 1B. The H1 gate reminds the practitioner that lodgement requires a BAS agent or registered tax agent. No further practitioner review is needed before that gate.</p>
+    <p><strong>What this illustrates:</strong> The GREEN path is the common case for straightforward acquisitions at full creditable purpose. The agent determines eligibility; the engine computes the figure; the provenance envelope carries both to the practitioner. The ITC is 1/11th of the GST-inclusive price ($4,400 ÷ 11 = $400) — never 10% of the GST-exclusive price.</p>
+  </div>
+
+  <hr />
+
+  <div class="example">
+    <p><strong>Example 2.2 — Marcus (AMBER path, mixed-purpose acquisition)</strong></p>
+    <p><em>Assumed-fact illustration only. Not tax advice.</em></p>
+    <p>Marcus is the CFO of Metro Financial Services Ltd, which is registered for GST and makes a mix of taxable supplies (financial advice fees) and input-taxed financial supplies (interest income from lending). In the June 2026 quarter the firm purchases accounting software licences for $11,000 GST-inclusive ($10,000 + $1,000 GST). The licences are used across both the taxable and the input-taxed business streams — creditable purpose is not 1.0.</p>
+    <p>The gst-orchestrator routes this to the itc-agent with question type <code>itc_claim</code>. The itc-agent applies the s11-5 creditable acquisition test and flags a partial creditable purpose issue under s11-15 GSTA 1999. The agent cannot determine the creditable purpose ratio from the transaction data alone — it requires a turnover-based or direct attribution method election from the practitioner.</p>
+    <p>The agent assigns AMBER and triggers H3:</p>
+    <pre><code>{
+  "line_ref":    "PUR-0089",
+  "agent":       "itc-agent",
+  "confidence":  "AMBER",
+  "gate":        "H3 — practitioner review required before proceeding",
+  "reason":      "Mixed creditable purpose: acquisition used for both taxable and input-taxed supplies. Apportionment method election required under s11-15 GSTA 1999. Provide creditable purpose ratio to proceed.",
+  "statutory":   "s11-15, s11-30 GSTA 1999"
+}</code></pre>
+    <p>The session pauses for this line. The practitioner reviews the output and provides the creditable purpose ratio based on their turnover-based method: taxable supplies represent 60% of total supplies for the period. The practitioner records the method election in the session:</p>
+    <pre><code>/gst-resolve --session gst-2026-q2-mf-001 --line PUR-0089 --creditable-purpose 0.60 --method turnover-based</code></pre>
+    <p>The itc-agent receives the practitioner's input and calls the engine with the apportionment formula:</p>
+    <pre><code>itc_engine.compute({
+  "formula":             "itc_apportioned",
+  "gst_inclusive_price": 11000.00,
+  "creditable_purpose":  0.60,
+  "supply_type":         "mixed",
+  "as_at_date":          "2026-06-24"
+})</code></pre>
+    <p>The engine returns:</p>
+    <pre><code>{
+  "figure":         600.00,
+  "formula_used":   "(GST-inclusive price ÷ 11) × creditable purpose ratio",
+  "statutory_ref":  "s11-30 GSTA 1999",
+  "as_at_date":     "2026-06-24",
+  "no_override":    true,
+  "note":           "ITC = ($11,000 ÷ 11) × 0.60 = $1,000 × 0.60 = $600"
+}</code></pre>
+    <p>The provenance envelope records the practitioner's method election alongside the engine figure. The confidence is updated to GREEN after the H3 gate is satisfied.</p>
+    <p><strong>What this illustrates:</strong> The AMBER path does not mean the transaction is wrong or high-risk — it means the agent has reached the boundary of what it can determine from transaction data alone, and it is honest about that. The H3 gate gives the practitioner a structured point to record their method election, which becomes part of the provenance record. The engine then computes the apportioned ITC correctly: ($11,000 ÷ 11) × 0.60 = $600.</p>
+  </div>
+
+  <hr />
+
+  <div class="example">
+    <p><strong>Example 2.3 — Nathan (RED path, margin scheme — noOverride invariant in action)</strong></p>
+    <p><em>Assumed-fact illustration only. Not tax advice.</em></p>
+    <p>Nathan is the sole director of Greenfield Construction Pty Ltd, a property developer registered for GST. He sells a residential lot for $880,000 GST-inclusive. Greenfield acquired the land in 2019 for $400,000 (no GST was charged on the acquisition). The parties have agreed to the margin scheme election. Nathan's bookkeeper enters the transaction and flags the margin scheme election in the CSV.</p>
+    <p>The gst-orchestrator routes SAL-0012 to the margin-scheme-agent with question type <code>margin_gst</code>. Before calling the engine, the margin-scheme-agent checks the eligibility conditions under Division 75 GSTA 1999: (1) the supply is a taxable supply of real property — confirmed; (2) both vendor and purchaser have agreed to the margin scheme election — confirmed by the flag; (3) the election was made before settlement — confirmed.</p>
+    <p>The margin-scheme-agent then receives a supplementary data field from Nathan's bookkeeper: "margin GST = $43,636.36 (1/11 of the $480,000 margin)". The integration layer detects that the bookkeeper's note is attempting to supply a regulated figure outside the engine. The noOverride invariant fires:</p>
+    <pre><code>// Incoming supplementary field
+{
+  "line_ref":         "SAL-0012",
+  "bookkeeper_note":  "margin_gst = 43636.36"
+}
+
+// Integration layer enforcement
+if (envelope.bookkeeper_note contains figure && !envelope.engine_ref) {
+  flag EngineContractViolation
+  strip figure from envelope
+  log: "Regulated figure asserted outside engine. Figure stripped. Route to margin-scheme-agent for engine compute."
+}</code></pre>
+    <p>The bookkeeper's figure is stripped. The margin-scheme-agent calls the engine directly:</p>
+    <pre><code>itc_engine.compute({
+  "formula":            "margin_gst",
+  "sale_price":         880000.00,
+  "acquisition_price":  400000.00,
+  "as_at_date":         "2026-06-24"
+})</code></pre>
+    <p>The engine returns:</p>
+    <pre><code>{
+  "figure":         43636.36,
+  "formula_used":   "(sale_price − acquisition_price) ÷ 11",
+  "statutory_ref":  "s75-10(1) GSTA 1999",
+  "as_at_date":     "2026-06-24",
+  "no_override":    true,
+  "note":           "Margin GST = ($880,000 − $400,000) ÷ 11 = $480,000 ÷ 11 = $43,636.36"
+}</code></pre>
+    <p>In this case the bookkeeper's figure happened to be numerically correct. That does not matter — the invariant fires regardless. The engine's figure is the one that enters the provenance envelope. The session assigns RED and routes to H1 (BAS agent or registered tax agent lodges the BAS; this transaction involves a margin scheme election requiring practitioner oversight).</p>
+    <p><strong>What this illustrates:</strong> The noOverride invariant fires on any figure that arrives from outside the engine, even when the figure is numerically correct. The margin scheme formula is 1/11 of the margin — not 1/11th of the sale price, which would produce a different and wrong result ($80,000 vs $43,636.36). The invariant protects against both numerical errors and formula errors.</p>
+  </div>
+
+  <div class="callout warning">
+    <p><strong>VERIFY (June 2026):</strong> The margin scheme formula applies only to taxable supplies of real property where the election has been made and all Division 75 GSTA 1999 conditions are satisfied. If the vendor's acquisition was itself a margin scheme acquisition, a modified base may apply — verify against current ATO guidance and s75-10 GSTA 1999 before relying on any margin scheme computation.</p>
+  </div>
+
+  <hr />
+
+  <div class="example">
+    <p><strong>Example 2.4 — Chloe (RED path, supply type conflict)</strong></p>
+    <p><em>Assumed-fact illustration only. Not tax advice.</em></p>
+    <p>Chloe is a tax agent acting for Coastal Health Services, a private healthcare practice registered for GST. Coastal Health provides a bundled invoice to a patient totalling $550 for an AHPRA-registered physiotherapist consultation (GST-free under Subdiv 38-B GSTA 1999) plus the hire of a rehabilitation device (potentially taxable — device hire is not an AHPRA health service). The invoice does not separate the two components.</p>
+    <p>The gst-orchestrator routes SAL-0031 to the supply-classifier-agent and simultaneously to the itc-agent (for the practice's input acquisitions that support the supply). The supply-classifier-agent analyses the invoice description and produces two conflicting candidate classifications:</p>
+    <pre><code>{
+  "line_ref":     "SAL-0031",
+  "agent":        "supply-classifier-agent",
+  "candidates": [
+    {
+      "classification": "GST-free",
+      "basis":          "Subdiv 38-B GSTA 1999 — health service by AHPRA-registered physiotherapist",
+      "confidence":     0.71
+    },
+    {
+      "classification": "partially taxable",
+      "basis":          "Device hire component is not an AHPRA health service — taxable under s9-5 GSTA 1999",
+      "confidence":     0.68
+    }
+  ],
+  "confidence":   "RED",
+  "reason":       "Conflicting classifications. Bundled invoice without component separation. Cannot determine supply type without practitioner decision on composition.",
+  "gate":         "H1 — registered tax agent required to classify and advise on apportionment"
+}</code></pre>
+    <p>The itc-agent, awaiting the supply classification before it can call the engine, also receives RED because the engine cannot run without a resolved supply type. The session halts both lines and presents Chloe with the conflict summary.</p>
+    <p>Chloe reviews the original invoice and the Coastal Health billing records. She determines that the device hire is a separate taxable supply and instructs the stack to treat $220 of the $550 as taxable and the remaining $330 as GST-free (the physio consultation is $330 GST-free; the device hire is $220 GST-inclusive: $200 + $20 GST).</p>
+    <p>Chloe records her decision:</p>
+    <pre><code>/gst-resolve --session gst-2026-q2-ch-001 --line SAL-0031 --split "physio:330:gst-free:subdiv-38-B" "device:220:taxable:s9-5"</code></pre>
+    <p>The supply-classifier-agent records Chloe's determination in the provenance envelope and routes each component to the ITC engine separately. For the taxable device hire component the engine computes GST on supply:</p>
+    <pre><code>itc_engine.compute({
+  "formula":             "gst_on_supply",
+  "gst_inclusive_price": 220.00,
+  "as_at_date":          "2026-06-24"
+})</code></pre>
+    <pre><code>{
+  "figure":         20.00,
+  "formula_used":   "GST-inclusive price ÷ 11",
+  "statutory_ref":  "s9-70 GSTA 1999",
+  "as_at_date":     "2026-06-24",
+  "no_override":    true,
+  "note":           "GST on supply = $220.00 ÷ 11 = $20.00"
+}</code></pre>
+    <p>The confidence is updated to GREEN after the H1 gate is satisfied by Chloe's registered tax agent determination.</p>
+    <p><strong>What this illustrates:</strong> RED does not indicate a system failure — it indicates that the agent has correctly identified a classification question that requires practitioner expertise to resolve. Bundled invoices containing both GST-free health services (Subdiv 38-B) and potentially taxable supplies are a genuine audit risk; the RED assignment surfaces the question before the BAS is drafted. After the practitioner resolves the classification, the engine computes the correct figures and the session continues.</p>
+  </div>
+
+  <hr />
+
+  <h3>The orchestrator flow — end to end</h3>
+
+  <p>Pulling the components together, here is the complete flow for a single transaction from practitioner command to provenance-wrapped output:</p>
+
+  <pre><code>practitioner types /gst-classify
+  → gst-orchestrator parses transaction list
+  → builds routing manifest
+  → fans out to specialist agents (parallel where independent)
+
+each specialist agent:
+  → reads transaction data + context metadata
+  → applies statutory test (supply type, eligibility, conditions)
+  → if figure required: calls itc_engine.compute()
+  → receives engine output (no_override = true)
+  → assembles provenance envelope (figure, formula, citation, as_at_date, gate)
+  → assigns RED / AMBER / GREEN confidence
+
+orchestrator receives all envelopes:
+  → GREEN lines → placed on BAS draft → H1 gate at lodgement
+  → AMBER lines → held → presented to practitioner at H3 gate → resolve → continue
+  → RED lines    → held → presented to practitioner at H1 or H2 gate → resolve → continue
+
+practitioner reviews BAS draft:
+  → all GREEN figures present with provenance
+  → all AMBER resolutions recorded
+  → all RED gates actioned
+  → lodgement: H1 gate — BAS agent or registered tax agent required</code></pre>
+
+  <p>Nothing in this flow requires the practitioner to trust a number without provenance. Every figure has a formula, a statutory reference, an as-at date, and a noOverride flag. Every ambiguity has a gate. Every gate has a human.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The practitioner is not the last line of defence against an LLM that has been left to compute unguarded. The practitioner is the authority at the gates that the architecture has deliberately designed for them. That is a meaningful distinction. The H1 gate at BAS lodgement is not a speed bump — it is the point at which a licensed professional takes legal responsibility for the return. The architecture delivers a draft that is as accurate and transparent as the available data allows; the practitioner delivers the lodged BAS.</p>
+  </div>
+
+  <hr />
+
+  <h3>Chapter summary</h3>
+
+  <p>The gst-orchestrator receives every GST question and routes it. Specialist agents classify, reason, and draft, but they do not compute regulated figures. The ITC engine computes every regulated figure: ITC claims, margin scheme GST, GST on supply, apportioned credits. Every engine output is wrapped in a provenance envelope carrying the figure, the formula, the statutory citation, the as-at date, and the noOverride flag. RED/AMBER/GREEN confidence routes outputs to the right gate: GREEN to the BAS draft (H1 at lodgement), AMBER to the practitioner for a classification or method decision (H3), RED to mandatory practitioner action (H1 or H2). The noOverride invariant ensures that no agent anywhere in the stack can substitute its own figure for the engine's output.</p>
+
+  <p>The spine rules in this chapter:</p>
+  <ul>
+    <li><strong>DETERMINISM-FIRST:</strong> The ITC engine owns the figure. Agents classify and route; they do not compute.</li>
+    <li><strong>H1/H2/H3 GATES:</strong> Every output carries a gate assignment. No output reaches the practitioner without a stated gate.</li>
+    <li><strong>VERIFY:</strong> Every formula and statutory reference is flagged as at June 2026 — confirm against current GSTA 1999 before relying.</li>
+    <li><strong>GSTA-GOVERNS:</strong> Every classification cites the GSTA division or section. Ambiguity surfaces as AMBER or RED, not as a best guess.</li>
+  </ul>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 03 covers taxable supplies in full — the five conditions of s9-5 GSTA 1999, the 1/11th formula for GST on supply and for ITC claims, creditable acquisitions, tax invoice requirements, and how the itc-agent and ITC engine handle a transaction list that is exclusively taxable supplies.</p>
+  </div>
+</section>

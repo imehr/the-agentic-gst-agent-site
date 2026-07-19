@@ -1,0 +1,724 @@
+<section class="content" id="chapter-01">
+  <h2 class="section-title"><span class="num">01</span> The GST Framework — Supply Types, Registration, and the Determinism-First Principle</h2>
+  <p class="section-en">GSTA 1999 structure, four supply types, registration thresholds, and the ITC engine as the deterministic core</p>
+  <p class="section-intro">GST is a statute-driven tax. Every classification, every credit, every rate lives inside the <em>A New Tax System (Goods and Services Tax) Act 1999</em> (GSTA 1999). Agents can classify, draft, and route — but the figures belong to an engine. This chapter lays that foundation: the four supply types, the registration thresholds, the 10% rate, and the principle that governs how agentic systems must handle regulated GST computation. Get the foundation wrong and every chapter that follows is built on sand.</p>
+
+  <hr />
+
+  <h3 id="01.1">1. The Governing Statute — GSTA 1999</h3>
+
+  <p>The <em>A New Tax System (Goods and Services Tax) Act 1999</em> (GSTA 1999) is the sole governing statute for GST in Australia. It defines every concept that matters: what a supply is, what makes it taxable, who must register, what credits attach, and how the liability is computed. The ATO administers the Act. Rulings, determinations, and public advice sit below the Act — they interpret it, they do not override it.</p>
+
+  <p>An agentic GST system must cite the GSTA 1999 for every supply classification. Citing "ATO guidance" alone is insufficient. Citing "industry practice" is worse. The statute governs.</p>
+
+  <div class="callout warning">
+    <p><strong>GSTA-GOVERNS:</strong> Every supply classification in this book cites the GSTA 1999 division or section. Where ATO rulings are referenced, they are secondary to the Act. Verify all citations against the GSTA 1999 as in force at the relevant date. Rates and thresholds cited as at June 2026 — verify before relying.</p>
+  </div>
+
+  <p>The Act is divided into chapters and divisions. The critical divisions for this book are:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Division</th>
+        <th>Subject</th>
+        <th>Key provisions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Division 9</td>
+        <td>Taxable supplies</td>
+        <td>s9-5 — the five conditions; s9-70 — the 10% rate</td>
+      </tr>
+      <tr>
+        <td>Division 11</td>
+        <td>Creditable acquisitions</td>
+        <td>s11-5 — conditions; s11-25 — extent of creditable purpose</td>
+      </tr>
+      <tr>
+        <td>Division 23</td>
+        <td>Registration</td>
+        <td>s23-5 — threshold; s23-15 — NFP threshold</td>
+      </tr>
+      <tr>
+        <td>Division 38</td>
+        <td>GST-free supplies</td>
+        <td>Exports, basic foods, health, education</td>
+      </tr>
+      <tr>
+        <td>Division 40</td>
+        <td>Input-taxed supplies</td>
+        <td>Financial supplies, residential rent</td>
+      </tr>
+      <tr>
+        <td>Division 75</td>
+        <td>Margin scheme</td>
+        <td>s75-10 — margin computation</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The ITC engine in this system uses these divisions as its classification namespace. Every engine call returns a statutory basis alongside the figure. That is not optional.</p>
+
+  <h3 id="01.2">2. The Four Supply Types</h3>
+
+  <p>Australian GST recognises four supply types. They are mutually exclusive per supply, though an entity can make multiple types across its enterprise. The classification determines two things: whether GST is charged on the supply, and whether input tax credits (ITCs) attach to the acquisitions used in making that supply.</p>
+
+  <h4>2.1 Taxable Supply — s9-5 GSTA</h4>
+
+  <p>A taxable supply is defined at s9-5 GSTA. Five conditions must ALL be satisfied. Miss one condition and the supply is not taxable under that provision — even if it looks like a sale.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Condition</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>You make a supply</td>
+        <td>s9-10 — broad definition; includes goods, services, rights, obligations</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>The supply is for consideration</td>
+        <td>s9-15 — monetary or non-monetary; market value applies if related parties</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>The supply is connected with Australia</td>
+        <td>s9-25 — physical delivery, performance, or digital rules</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>You are registered or required to be registered</td>
+        <td>s23-5 — $75,000 threshold; $150,000 for NFPs</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>The supply is made in the course or furtherance of an enterprise</td>
+        <td>s9-20 — enterprise definition; must be ongoing activity for profit or gain</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>GST on a taxable supply is computed as 1/11th of the GST-inclusive price (s9-70 GSTA). Not 10% of the GST-inclusive price. The ITC engine owns that figure.</p>
+
+  <div class="callout warning">
+    <p><strong>Critical:</strong> GST = GST-inclusive price ÷ 11. If a supply is priced at $1,100 GST-inclusive, GST is $100, not $110. Never compute GST as 10% of the GST-inclusive price. The 10% rate applies to the GST-exclusive base.</p>
+  </div>
+
+  <h4>2.2 GST-Free Supply — Division 38 GSTA</h4>
+
+  <p>GST-free supplies carry no GST on the supply itself. The supplier charges 0% GST. Crucially, the supplier retains full ITCs on acquisitions used in making the supply. That is the economic logic: exports, basic foods, and essential services are not taxed at the point of supply, but the supply chain upstream remains creditable.</p>
+
+  <p>Key GST-free categories under Division 38:</p>
+  <ul>
+    <li>Exports — s38-185 (tangible goods physically exported)</li>
+    <li>International transport — s38-355</li>
+    <li>Basic food — s38-2 (unprocessed; Schedule 1 lists food that is not GST-free — see ch 04)</li>
+    <li>Health — s38-7 (medical services by recognised practitioners)</li>
+    <li>Education — s38-85 (recognised courses)</li>
+    <li>Charities — s38-250 (specific charitable activities)</li>
+  </ul>
+
+  <div class="callout warning">
+    <p><strong>Anti-pattern:</strong> Exports are GST-FREE (Division 38 GSTA), not input-taxed. Never classify an export as input-taxed. The distinction is material: input-taxed supplies deny ITCs on inputs; GST-free supplies preserve them.</p>
+  </div>
+
+  <h4>2.3 Input-Taxed Supply — Division 40 GSTA</h4>
+
+  <p>Input-taxed supplies are not the same as GST-free. They are more restrictive. The supplier charges no GST on the supply, but also cannot claim ITCs on acquisitions used to make that supply. Division 40 GSTA governs. The two most common categories are financial supplies (Division 40, Subdivision 40-A) and residential rent (s40-35 GSTA).</p>
+
+  <div class="callout warning">
+    <p><strong>Anti-pattern:</strong> Residential rent is INPUT-TAXED under s40-35 GSTA, not GST-free. Landlords cannot claim ITCs on repairs, property management fees, or other inputs attributable to residential rental. Never tell a client their residential rental income is "GST-free" — that is wrong and will flow into incorrect BAS preparation.</p>
+  </div>
+
+  <p>Financial supplies are input-taxed under Subdivision 40-A. Banks, insurers, and financial intermediaries face partial-ITC rules under Division 11 and the financial acquisitions threshold (FAT) under s189-5.</p>
+
+  <h4>2.4 Mixed Supplies</h4>
+
+  <p>A supply can contain taxable, GST-free, and input-taxed components. These are mixed supplies. Apportionment is required. The method of apportionment must be reasonable and consistently applied. There is no single prescribed formula in the GSTA for all circumstances — the Act requires a fair and reasonable basis.</p>
+
+  <p>Mixed supplies trigger the H3 gate in this system. Apportionment methodology requires practitioner review before the ITC engine applies any split.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> Mixed supplies are the classification risk most commonly underestimated in agentic systems. An agent that sees "50% commercial, 50% residential" and auto-splits without human review will generate incorrect ITCs at scale. The H3 gate exists precisely here.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Supply type</th>
+        <th>GST charged</th>
+        <th>ITCs on inputs</th>
+        <th>Statutory basis</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Taxable</td>
+        <td>10% of GST-excl. price (1/11th of GST-incl.)</td>
+        <td>Full (creditable purpose)</td>
+        <td>s9-5, s9-70 GSTA</td>
+      </tr>
+      <tr>
+        <td>GST-free</td>
+        <td>Nil</td>
+        <td>Full</td>
+        <td>Division 38 GSTA</td>
+      </tr>
+      <tr>
+        <td>Input-taxed</td>
+        <td>Nil</td>
+        <td>Nil (or reduced)</td>
+        <td>Division 40 GSTA</td>
+      </tr>
+      <tr>
+        <td>Mixed</td>
+        <td>Apportioned</td>
+        <td>Apportioned</td>
+        <td>s11-25, s11-30 GSTA</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr />
+
+  <h3 id="01.3">3. Registration Thresholds</h3>
+
+  <p>Registration for GST is compulsory once an entity's current annual turnover meets or exceeds the threshold. The threshold is set by s23-5 GSTA (for standard entities) and s23-15 GSTA (for non-profit bodies).</p>
+
+  <ul>
+    <li><strong>Standard entities:</strong> $75,000 per annum (current annual turnover, GST-exclusive)</li>
+    <li><strong>Non-profit bodies (NFPs):</strong> $150,000 per annum</li>
+  </ul>
+
+  <p>Voluntary registration is available below these thresholds. An entity that makes only input-taxed supplies generally has no entitlement to register, even voluntarily.</p>
+
+  <div class="callout warning">
+    <p><strong>Anti-pattern:</strong> NFPs do not use the $75,000 threshold. Their compulsory registration threshold is $150,000 (s23-15 GSTA). An agent classifying an NFP's registration obligation must apply the correct threshold. Verify against s23-15 GSTA and ATO guidance as at June 2026 before relying.</p>
+  </div>
+
+  <p>Current annual turnover is calculated under Division 188. It includes GST-free supplies but excludes input-taxed supplies, private sales, and certain other amounts. The calculation is not simply "total revenue."</p>
+
+  <p>The gst-orchestrator agent checks registration status at every run. If an entity is unregistered and turnover data suggests the threshold is met, it flags an H1 gate — the BAS agent or registered tax agent must advise on the registration obligation.</p>
+
+  <pre><code>/run gst-orchestrator --entity "Blue Harbour Cleaning Pty Ltd" --period "FY2026" --check-registration
+</code></pre>
+
+  <pre><code>Task("registration-checker-agent", {
+  "entity": "Blue Harbour Cleaning Pty Ltd",
+  "turnover_data": {
+    "taxable_supplies_excl_gst": 68000,
+    "gst_free_supplies": 9500,
+    "input_taxed_supplies": 0
+  },
+  "nfp": false,
+  "threshold": 75000
+})
+// result: { "threshold_met": true, "current_annual_turnover": 77500, "gate": "H1", "action": "advise on registration obligation" }
+</code></pre>
+
+  <div class="callout tip">
+    <p><strong>H1 gate:</strong> Registration advice, BAS lodgement, and formal disputes all require a BAS agent or registered tax agent. The gst-orchestrator fires an H1 gate when it detects a registration obligation, a lodgement deadline, or a formal ATO position. The agent does not act autonomously on these items.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="01.4">4. The 10% GST Rate</h3>
+
+  <p>The GST rate is 10% (s9-70 GSTA), as at June 2026. Verify before relying — the rate is set by statute and could change if the Act is amended.</p>
+
+  <p>The rate operates on the GST-exclusive price:</p>
+  <ul>
+    <li>GST-exclusive price: $1,000</li>
+    <li>GST: $100 (10% of $1,000)</li>
+    <li>GST-inclusive price: $1,100</li>
+    <li>GST as a fraction of GST-inclusive price: 1/11th ($100 = $1,100 ÷ 11)</li>
+  </ul>
+
+  <p>When you receive a GST-inclusive invoice and need to extract GST: divide by 11. This is the formula the ITC engine uses. Every audit trail record includes the formula applied.</p>
+
+  <pre><code>itc-engine.compute({
+  "supply_type": "taxable",
+  "gst_inclusive_price": 1100.00,
+  "creditable_purpose": 1.0
+})
+// returns: { "gst_amount": 100.00, "itc_claim": 100.00, "formula": "1/11th of GST-inclusive price", "as_at": "2026-06" }
+</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The 1/11th rule is one of the most frequently confused points in GST practice. I have seen workpapers — prepared by humans — that compute GST as "10% of the invoice total." That is wrong. The ITC engine enforces the correct formula at every call. It is one of the clearest arguments for deterministic computation over manual calculation.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="01.5">5. The Determinism-First Principle</h3>
+
+  <p>This is the foundational design principle of the agentic GST system.</p>
+
+  <p>LLM agents are powerful classifiers, drafters, and routers. They are not calculators. They hallucinate figures. They apply the wrong formula under subtle prompts. They produce confident, plausible, and incorrect numbers. For a regulated tax computation, confidence without correctness is a liability.</p>
+
+  <p>The determinism-first principle resolves this: every regulated GST figure — GST on a taxable supply, ITC quantum, apportionment ratio, registration threshold test — is computed by a deterministic engine, not by an LLM. The LLM agent classifies the supply, selects the applicable engine call, and routes the result. The engine owns the figure.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> This is not a limitation of AI. It is correct system design. A bridge engineer uses finite element analysis software to compute load-bearing capacity — not intuition. An agentic GST system uses the ITC engine to compute the credit — not a language model. The roles are complementary, not competing.</p>
+  </div>
+
+  <p>The ITC engine is not a large model. It is a rule table backed by the GSTA 1999. Its inputs are typed. Its outputs are deterministic for a given input set. Its audit trail is machine-readable and verifiable. It cannot hallucinate 1/11th as 10%.</p>
+
+  <p>The agents in this system — gst-orchestrator, supply-classifier-agent, audit-trail-agent — are LLM-backed. They read transactions, identify supply types, draft correspondence, and route exceptions. They call the engine for figures. They do not compute figures themselves.</p>
+
+  <p>The spine rule is:</p>
+
+  <pre><code>// SPINE RULE: DETERMINISM-FIRST
+// The ITC engine computes every regulated GST figure.
+// LLM agents classify, draft, route.
+// The ITC engine owns the figure.
+// No agent may override an engine-computed figure without an H3 gate and practitioner sign-off.
+// noOverride: true
+</code></pre>
+
+  <p>Every workpaper produced by this system carries a <code>noOverride: true</code> flag on engine-computed figures. That flag is checked at lodgement time.</p>
+
+  <hr />
+
+  <h3 id="01.6">6. The H1/H2/H3 Gate Model</h3>
+
+  <p>Agentic systems must know their limits. The gate model defines when the agent proceeds autonomously, when it requires a registered practitioner, and when it stops entirely until human review is complete.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Gate</th>
+        <th>Trigger</th>
+        <th>Action</th>
+        <th>Who acts</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>H1</td>
+        <td>BAS lodgement, registration obligations, formal ATO disputes, refund claims</td>
+        <td>Agent pauses, flags for lodgement or dispute handling</td>
+        <td>BAS agent or registered tax agent</td>
+      </tr>
+      <tr>
+        <td>H2</td>
+        <td>Formal objection to ATO assessment, AAT or Federal Court proceedings</td>
+        <td>Agent stops, full handoff to legal/tax counsel</td>
+        <td>Registered tax agent; legal counsel for litigation</td>
+      </tr>
+      <tr>
+        <td>H3</td>
+        <td>AMBER classifications, going concern, mixed supply apportionment, margin scheme elections</td>
+        <td>Agent flags for practitioner review before proceeding</td>
+        <td>Registered tax agent or specialised adviser</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>GREEN classifications proceed autonomously — the supply type is clear, the engine computes the figure, and the audit trail records the outcome. AMBER classifications trigger H3. RED classifications (high uncertainty, novel fact patterns) trigger a full stop and manual review.</p>
+
+  <p>The confidence framework is:</p>
+
+  <pre><code>supply-classifier-agent.classify({
+  "entity": "Harbour Digital Pty Ltd",
+  "transaction": "Monthly software licence fee — Australian customer",
+  "as_at": "2026-06"
+})
+// returns: {
+//   "supply_type": "taxable",
+//   "confidence": "GREEN",
+//   "statutory_basis": "s9-5 GSTA",
+//   "gate": null,
+//   "notes": "Five conditions of s9-5 satisfied — proceed to ITC engine"
+// }
+</code></pre>
+
+  <pre><code>supply-classifier-agent.classify({
+  "entity": "Harbour Digital Pty Ltd",
+  "transaction": "Mixed-use commercial/residential property sale",
+  "as_at": "2026-06"
+})
+// returns: {
+//   "supply_type": "mixed",
+//   "confidence": "AMBER",
+//   "statutory_basis": "s9-5, s40-35 GSTA; Division 75 if margin scheme",
+//   "gate": "H3",
+//   "notes": "Apportionment methodology required; practitioner review before proceeding"
+// }
+</code></pre>
+
+  <p>H1 fires for every BAS lodgement mention. H2 fires for any formal dispute. H3 fires for AMBER. The gates are not advisory — they block autonomous agent action until the appropriate practitioner has reviewed and approved.</p>
+
+  <div class="callout tip">
+    <p><strong>How the gates map to the platform vocabulary:</strong> The companion platform registry (<code>content/agents/index.json</code>) uses a three-value <code>humanGate</code> field — <code>H1</code>, <code>H2</code>, <code>autonomous</code> — which does not align one-to-one with this book's gates. Book-H1 (lodgement, registration, refund claims, formal disputes) and book-H2 (objections, appeals) are platform-H1-class regulated acts requiring a registered BAS or tax agent; book-H3 (practitioner review of AMBER classifications) is platform-H2-class practitioner review. Keep the two vocabularies distinct when moving between book and platform.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="01.7">7. Worked Examples</h3>
+
+  <div class="example">
+    <h4>Example 1 — Robert: Software Licence Fee (Taxable, GREEN)</h4>
+    <p><em>Assumed-fact illustration. All figures, entity names, and facts are fabricated for educational purposes. Verify against GSTA 1999 and ATO guidance before relying on any classification or computation.</em></p>
+
+    <p>Robert is the director and sole employee of Harbour Digital Pty Ltd, a registered GST entity that sells software licences to Australian businesses. In Q4 FY2026, Harbour Digital invoices a client $1,100 (GST-inclusive) for a monthly licence fee.</p>
+
+    <p>The gst-orchestrator is invoked:</p>
+
+    <pre><code>/run gst-orchestrator --entity "Harbour Digital Pty Ltd" --period "Q4 FY2026"
+</code></pre>
+
+    <p>The orchestrator delegates to the supply classifier:</p>
+
+    <pre><code>Task("supply-classifier-agent", {
+  "entity": "Harbour Digital Pty Ltd",
+  "transactions": [
+    { "id": "INV-2026-0441", "description": "Monthly software licence", "amount_incl_gst": 1100.00, "recipient": "Australian business customer" }
+  ],
+  "period": "Q4 FY2026"
+})
+</code></pre>
+
+    <p>Classification result: taxable supply, s9-5 GSTA, GREEN. All five conditions satisfied. The orchestrator calls the ITC engine:</p>
+
+    <pre><code>itc-engine.compute({
+  "supply_type": "taxable",
+  "gst_inclusive_price": 1100.00,
+  "creditable_purpose": 1.0,
+  "direction": "output"
+})
+// returns: { "gst_amount": 100.00, "formula": "1/11th of GST-inclusive price", "as_at": "2026-06" }
+</code></pre>
+
+    <p>The workpaper records:</p>
+
+    <pre><code>WORKPAPER: GST Classification — Output
+Entity: Harbour Digital Pty Ltd
+Transaction: Monthly software licence (INV-2026-0441)
+Supply type: Taxable (s9-5 GSTA)
+GST-inclusive price: $1,100.00
+GST on supply: $100.00 [ITC engine — 1/11th]
+As at: June 2026
+noOverride: true
+</code></pre>
+
+    <p>Audit trail:</p>
+
+    <pre><code>audit-trail-agent.record({
+  "event": "gst_classification",
+  "entity": "Harbour Digital Pty Ltd",
+  "supply": "Monthly software licence",
+  "result": "taxable",
+  "statutory_basis": "s9-5 GSTA",
+  "gst_computed": 100.00,
+  "formula": "1/11th",
+  "confidence": "GREEN",
+  "gate_fired": null,
+  "as_at": "2026-06"
+})
+</code></pre>
+
+    <p><strong>What this illustrates:</strong> A clear taxable supply passes through the classifier at GREEN confidence with no gate firing. The ITC engine computes the GST figure using 1/11th — not 10% of the GST-inclusive amount. The audit trail records the statutory basis and formula, making the workpaper verifiable end-to-end.</p>
+  </div>
+
+  <div class="example">
+    <h4>Example 2 — Angela: Export of Goods (GST-Free, GREEN)</h4>
+    <p><em>Assumed-fact illustration. All figures, entity names, and facts are fabricated for educational purposes. Verify against GSTA 1999 and ATO guidance before relying on any classification or computation.</em></p>
+
+    <p>Angela runs Southern Cross Specialty Foods Pty Ltd, a registered GST entity that manufactures premium spice blends for export. In Q4 FY2026, she invoices a Japanese buyer $22,000 (AUD) for a consignment physically exported from Australia. No GST is charged on the invoice.</p>
+
+    <p>The gst-orchestrator is invoked and delegates to the supply classifier:</p>
+
+    <pre><code>Task("supply-classifier-agent", {
+  "entity": "Southern Cross Specialty Foods Pty Ltd",
+  "transactions": [
+    { "id": "EXP-2026-0077", "description": "Spice blend consignment — Japan", "amount_excl_gst": 22000.00, "recipient": "Japanese importer", "physical_export": true }
+  ],
+  "period": "Q4 FY2026"
+})
+</code></pre>
+
+    <p>Classification result: GST-free, s38-185 GSTA (export of tangible goods physically exported), GREEN. The ITC engine confirms the supply carries zero GST but that Angela retains full ITCs on her input costs:</p>
+
+    <pre><code>itc-engine.compute({
+  "supply_type": "gst_free",
+  "gst_inclusive_price": 22000.00,
+  "creditable_purpose": 1.0,
+  "direction": "output"
+})
+// returns: { "gst_amount": 0.00, "formula": "GST-free — Division 38 GSTA", "itc_entitlement_on_inputs": "full", "as_at": "2026-06" }
+</code></pre>
+
+    <p>Workpaper:</p>
+
+    <pre><code>WORKPAPER: GST Classification — Output
+Entity: Southern Cross Specialty Foods Pty Ltd
+Transaction: Spice blend export to Japan (EXP-2026-0077)
+Supply type: GST-free (s38-185 GSTA)
+Sale amount: $22,000.00
+GST on supply: $0.00 [ITC engine — Division 38]
+ITC entitlement on inputs: Full
+As at: June 2026
+noOverride: true
+</code></pre>
+
+    <p>Audit trail:</p>
+
+    <pre><code>audit-trail-agent.record({
+  "event": "gst_classification",
+  "entity": "Southern Cross Specialty Foods Pty Ltd",
+  "supply": "Spice blend export to Japan",
+  "result": "gst_free",
+  "statutory_basis": "s38-185 GSTA",
+  "gst_computed": 0.00,
+  "itc_on_inputs": "full",
+  "confidence": "GREEN",
+  "gate_fired": null,
+  "as_at": "2026-06"
+})
+</code></pre>
+
+    <p><strong>What this illustrates:</strong> Exports are GST-free under Division 38, not input-taxed. Angela charges no GST on her export sales and retains full ITCs on her inputs — packaging, ingredients, freight costs. The ITC engine records zero GST on the output and full ITC entitlement on inputs, which is the correct economic treatment for exports.</p>
+  </div>
+
+  <div class="example">
+    <h4>Example 3 — Wei: Residential Rent (Input-Taxed, GREEN)</h4>
+    <p><em>Assumed-fact illustration. All figures, entity names, and facts are fabricated for educational purposes. Verify against GSTA 1999 and ATO guidance before relying on any classification or computation.</em></p>
+
+    <p>Wei is a property investor. He receives $2,200 per month in residential rent for a unit he owns in Brisbane. He is also registered for GST through a separate commercial cleaning business. His accounting system flags the rent for GST classification.</p>
+
+    <pre><code>Task("supply-classifier-agent", {
+  "entity": "Wei Zhang (Investor)",
+  "transactions": [
+    { "id": "RENT-2026-Q4-01", "description": "Residential rent — Brisbane unit", "amount": 2200.00, "supply_type_candidate": "input_taxed" }
+  ],
+  "period": "Q4 FY2026"
+})
+</code></pre>
+
+    <p>Classification: input-taxed, s40-35 GSTA, GREEN. The engine call:</p>
+
+    <pre><code>itc-engine.compute({
+  "supply_type": "input_taxed",
+  "gst_inclusive_price": 2200.00,
+  "creditable_purpose": 0.0,
+  "direction": "output"
+})
+// returns: { "gst_amount": 0.00, "formula": "Input-taxed — s40-35 GSTA", "itc_entitlement_on_inputs": "nil", "as_at": "2026-06" }
+</code></pre>
+
+    <p>Workpaper:</p>
+
+    <pre><code>WORKPAPER: GST Classification — Output
+Entity: Wei Zhang (Investor)
+Transaction: Residential rent — Brisbane unit (RENT-2026-Q4-01)
+Supply type: Input-taxed (s40-35 GSTA)
+Monthly rent: $2,200.00
+GST on supply: $0.00 [ITC engine — Division 40]
+ITC entitlement on inputs (repairs, management): Nil
+As at: June 2026
+noOverride: true
+</code></pre>
+
+    <p>Audit trail:</p>
+
+    <pre><code>audit-trail-agent.record({
+  "event": "gst_classification",
+  "entity": "Wei Zhang (Investor)",
+  "supply": "Residential rent — Brisbane unit",
+  "result": "input_taxed",
+  "statutory_basis": "s40-35 GSTA",
+  "gst_computed": 0.00,
+  "itc_on_inputs": "nil",
+  "confidence": "GREEN",
+  "gate_fired": null,
+  "as_at": "2026-06"
+})
+</code></pre>
+
+    <p><strong>What this illustrates:</strong> Residential rent is input-taxed under s40-35 GSTA — not GST-free. Wei charges no GST on the rent and cannot claim ITCs on property maintenance, repairs, or management fees attributable to the residential rental. The audit trail records the correct statutory basis, preventing the common error of treating residential rent as GST-free.</p>
+  </div>
+
+  <div class="example">
+    <h4>Example 4 — Sasha: Mixed Supply Apportionment (AMBER, H3 Gate)</h4>
+    <p><em>Assumed-fact illustration. All figures, entity names, and facts are fabricated for educational purposes. Verify against GSTA 1999 and ATO guidance before relying on any classification or computation.</em></p>
+
+    <p>Sasha operates Coastal Property Group Pty Ltd, a registered GST entity that owns a mixed-use building: the ground floor is leased to a commercial tenant (taxable supply), and the upper floors contain six residential apartments (input-taxed). In Q4 FY2026, Sasha incurs $55,000 (GST-inclusive) in building repairs that relate to common areas used by both tenants.</p>
+
+    <pre><code>/run gst-orchestrator --entity "Coastal Property Group Pty Ltd" --period "Q4 FY2026"
+</code></pre>
+
+    <pre><code>Task("supply-classifier-agent", {
+  "entity": "Coastal Property Group Pty Ltd",
+  "transactions": [
+    { "id": "INV-REPAIR-2026-0188", "description": "Common area building repairs", "amount_incl_gst": 55000.00, "attribution": "mixed" }
+  ],
+  "period": "Q4 FY2026"
+})
+</code></pre>
+
+    <p>Classification result: mixed input, AMBER, H3 gate fires:</p>
+
+    <pre><code>supply-classifier-agent.classify({
+  "entity": "Coastal Property Group Pty Ltd",
+  "transaction": "Common area building repairs — mixed use building",
+  "as_at": "2026-06"
+})
+// returns: {
+//   "supply_type": "mixed",
+//   "confidence": "AMBER",
+//   "statutory_basis": "s11-25, s11-30 GSTA",
+//   "gate": "H3",
+//   "notes": "Apportionment methodology required — practitioner review before ITC engine is called"
+// }
+</code></pre>
+
+    <p>The gst-orchestrator does not proceed to the ITC engine. It issues an H3 flag and pauses:</p>
+
+    <pre><code>audit-trail-agent.record({
+  "event": "gst_classification_paused",
+  "entity": "Coastal Property Group Pty Ltd",
+  "supply": "Common area building repairs",
+  "result": "mixed — pending apportionment",
+  "statutory_basis": "s11-25, s11-30 GSTA",
+  "confidence": "AMBER",
+  "gate_fired": "H3",
+  "action": "Practitioner review of apportionment methodology required before ITC claim proceeds",
+  "as_at": "2026-06"
+})
+</code></pre>
+
+    <p>Once the practitioner approves a reasonable apportionment basis — say, floor area (commercial 20%, residential 80%) — they approve the methodology and the engine call is released:</p>
+
+    <pre><code>itc-engine.compute({
+  "supply_type": "mixed",
+  "gst_inclusive_price": 55000.00,
+  "creditable_purpose": 0.20,
+  "apportionment_basis": "floor_area",
+  "apportionment_approved_by": "Registered Tax Agent — J. Kowalski",
+  "h3_gate_cleared": true
+})
+// returns: { "gst_amount": 5000.00, "itc_claim": 1000.00, "formula": "1/11th x 20% creditable purpose", "as_at": "2026-06" }
+</code></pre>
+
+    <p><strong>What this illustrates:</strong> Mixed supplies require apportionment under s11-25 and s11-30 GSTA. The gst-orchestrator fires an H3 gate and holds the ITC engine call until a practitioner has reviewed and approved the apportionment methodology. After H3 is cleared, the engine applies 1/11th of the GST-inclusive price multiplied by the creditable purpose fraction — producing a defensible, documented ITC claim of $1,000, not the full $5,000 that would apply if the property were entirely commercial.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="01.8">8. Tax Invoice Requirements</h3>
+
+  <p>An ITC claim above $82.50 (GST-inclusive) requires a valid tax invoice. This is set by regulation under the GSTA. The ITC engine checks for tax invoice status before confirming a credit above the threshold. Verify this threshold against ATO guidance as at June 2026 before relying.</p>
+
+  <p>A valid tax invoice must include:</p>
+  <ul>
+    <li>The words "Tax Invoice"</li>
+    <li>The supplier's identity (name) and ABN</li>
+    <li>The date of issue</li>
+    <li>A brief description of the thing supplied</li>
+    <li>The GST-inclusive price (or both the GST-exclusive price and the GST amount)</li>
+  </ul>
+
+  <p>For supplies exceeding $1,000 (GST-inclusive), the recipient's identity must also appear.</p>
+
+  <pre><code>itc-engine.validate_tax_invoice({
+  "gst_inclusive_price": 1100.00,
+  "invoice_data": {
+    "has_tax_invoice_label": true,
+    "supplier_abn": "12 345 678 901",
+    "issue_date": "2026-06-15",
+    "description": "Software licence — June 2026",
+    "gst_amount_shown": 100.00
+  }
+})
+// returns: { "valid": true, "itc_claimable": true, "threshold_check": "above $82.50 — tax invoice required and present", "as_at": "2026-06" }
+</code></pre>
+
+  <p>Record retention is five years. The audit-trail-agent records the tax invoice reference on every ITC claim above the threshold.</p>
+
+  <hr />
+
+  <h3 id="01.9">9. Record-Keeping</h3>
+
+  <p>GST records must be kept for five years. This applies to tax invoices, adjustment notes, BAS workpapers, and any document that substantiates an ITC claim or a GST liability. The ATO can request records within the retention period; failure to produce them can result in the ITC being disallowed.</p>
+
+  <p>The audit-trail-agent creates a machine-readable record for every classification, engine call, and gate event. These records form part of the entity's GST documentation. They supplement — they do not replace — original source documents (tax invoices, contracts, export documentation).</p>
+
+  <div class="callout tip">
+    <p><strong>Record-keeping:</strong> Five years. The audit-trail-agent log is supplementary. Keep original tax invoices, export documents, and BAS workpapers in your document management system. Verify retention requirements against ATO guidance as at June 2026.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="01.10">10. The Agents in This System</h3>
+
+  <p>Three agents are active throughout this book. Their roles are defined precisely:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Agent</th>
+        <th>Role</th>
+        <th>Computes figures?</th>
+        <th>Calls engine?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>gst-orchestrator</td>
+        <td>Coordinates the full GST workflow — reads transactions, routes to classifier, calls engine, fires gates, assembles workpapers</td>
+        <td>No</td>
+        <td>Yes — delegates to ITC engine</td>
+      </tr>
+      <tr>
+        <td>itc-engine</td>
+        <td>Deterministic computation of all regulated GST figures — GST on supply, ITC quantum, apportionment</td>
+        <td>Yes — deterministic</td>
+        <td>N/A — is the engine</td>
+      </tr>
+      <tr>
+        <td>audit-trail-agent</td>
+        <td>Records every classification, engine call, gate event, and practitioner approval in machine-readable form</td>
+        <td>No</td>
+        <td>No</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The supply-classifier-agent is a sub-agent of the gst-orchestrator. It is an LLM classifier — it reads the transaction description, applies the GSTA 1999 supply type tests, and returns a classification with confidence and statutory basis. It does not compute figures.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The cleanest agentic systems are the ones where each component does exactly one thing and cannot do anyone else's job. The ITC engine cannot classify. The classifier cannot compute. The orchestrator cannot lodge. These hard separations prevent the silent errors that kill compliance workflows — the ones that look right until an ATO review.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="01.11">Summary — Chapter 01</h3>
+
+  <p>This chapter established the foundation:</p>
+
+  <ul>
+    <li>The GSTA 1999 governs all GST. Every classification cites a division or section.</li>
+    <li>Four supply types: taxable (s9-5), GST-free (Division 38), input-taxed (Division 40), mixed.</li>
+    <li>Registration thresholds: $75,000 for standard entities; $150,000 for NFPs. Both set by statute.</li>
+    <li>GST rate: 10% of GST-exclusive price. GST = GST-inclusive price ÷ 11.</li>
+    <li>Determinism-first: the ITC engine computes every regulated figure. LLM agents classify, draft, route.</li>
+    <li>H1/H2/H3 gates control when the agent proceeds, when it pauses for a practitioner, and when it stops.</li>
+    <li>Residential rent: input-taxed (s40-35). Exports: GST-free (s38-185). Never the reverse.</li>
+    <li>Tax invoices required for ITC claims above $82.50. Records kept five years.</li>
+  </ul>
+
+  <p>Everything in the chapters that follow is built on these rules. When a classification looks uncertain, come back to s9-5 and its five conditions. When a figure looks wrong, check whether the ITC engine was called or bypassed.</p>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 02 dissects the gst-orchestrator and the ITC engine — the routing manifest, the provenance envelope, RED/AMBER/GREEN routing, and the noOverride invariant.</p>
+  </div>
+</section>

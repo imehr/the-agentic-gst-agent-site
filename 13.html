@@ -1,0 +1,578 @@
+<section class="content" id="chapter-13">
+  <h2 class="section-title"><span class="num">13</span> GST Disputes and ATO Audits</h2>
+  <p class="section-en">BAS amendments, voluntary disclosures, audits, objections, and the H1/H2 gate for formal disputes</p>
+  <p class="section-intro">Every GST system eventually produces a dispute. A missed classification, a miscounted ITC, a going-concern sale that the ATO reads differently — these are not theoretical risks. The question is not whether an error will surface, but whether you have the records, the rationale, and the right gate in place when it does. This chapter covers the full dispute arc: correcting prior period errors through BAS amendments, reducing exposure through voluntary disclosure, surviving an ATO audit with an intact audit trail, meeting the five-year record-keeping obligation, and lodging a formal objection when the ATO's position is wrong. The H1 gate — a registered tax agent — is mandatory at every formal step. For objections and tribunal appeals, the gate rises to H2. The agentic stack handles documentation, provenance, and workpapers. The gate handles the law.</p>
+
+  <hr />
+
+  <h3>BAS amendments — correcting prior period errors</h3>
+
+  <p>When a GST error is discovered in a period that has already been reported, the entity does not simply write it into the next BAS and move on without thought. The A New Tax System (Goods and Services Tax) Act 1999 (GSTA) and the Tax Administration Act 1953 (TAA) impose specific correction mechanics that depend on the size and nature of the error.</p>
+
+  <p>For errors below the ATO's materiality threshold, correction on the next BAS is permitted. The ATO's current guidance (as at June 2026 — verify against current ATO web guidance before lodging) allows small corrections to be included in the next activity statement rather than requiring a formal amendment, provided the correction does not exceed $10,000 net GST error and is not part of a pattern of errors or a scheme arrangement. Verify this threshold with the ATO's BAS Corrections information before acting on it.</p>
+
+  <p>For errors above that threshold, or where the entity prefers a clean record, a formal BAS amendment is required. The amendment is lodged through the ATO Business Portal or through tax agent lodgement channels. It replaces the original BAS for the relevant period.</p>
+
+  <p>The bas-agent prepares the amendment workpaper. The ITC engine recomputes the corrected figures. The audit-trail-agent timestamps the amendment event and records the reason for correction, the original figure, and the corrected figure.</p>
+
+  <pre><code>/bas-amend \
+  --entity "Robert Kalinowski Building Services" \
+  --abn 55901234567 \
+  --period 2025-Q3 \
+  --reason "ITC overclaimed on mixed-use motor vehicle" \
+  --original-itc 4200.00 \
+  --corrected-itc 2100.00</code></pre>
+
+  <p>The bas-agent produces an amendment workpaper structured as follows:</p>
+
+  <pre><code>{
+  "amendment_ref": "BAS-AMEND-2025Q3-RK-001",
+  "entity": "Robert Kalinowski Building Services",
+  "period": "2025-Q3",
+  "error_description": "Motor vehicle ITC claimed at 100%; corrected to 50% business use",
+  "statutory_basis": "GSTA s 11-5, s 11-15",
+  "original_itc": 4200.00,
+  "corrected_itc": 2100.00,
+  "net_adjustment": -2100.00,
+  "engine_call": {
+    "engine": "itc-engine",
+    "input": { "creditable_purpose_fraction": 0.50, "gst_on_acquisition": 4200.00 },
+    "output": { "itc_entitlement": 2100.00 },
+    "engine_ref": "ITC-ENG-20261024-001"
+  },
+  "h1_gate": "REQUIRED — amendment lodgement requires registered BAS agent or tax agent",
+  "audit_trail_ref": "AT-2025Q3-RK-AMEND-001"
+}</code></pre>
+
+  <div class="callout tip">
+    <p><strong>H1 gate:</strong> The bas-agent prepares; it does not lodge. BAS amendment lodgement is a regulated activity. A registered BAS agent or registered tax agent must review the amendment workpaper and lodge through authorised channels. The agent output is evidence and draft — not a lodged document.</p>
+  </div>
+
+  <p>Once lodged, the ATO issues a revised assessment. Interest may apply on any amount of GST that was underpaid in the original period. The audit-trail-agent records the lodgement confirmation, the ATO receipt number, and the revised assessment reference alongside the amendment workpaper. That bundle becomes the complete evidentiary record for the correction.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Error size</th>
+        <th>Correction mechanism</th>
+        <th>Who can lodge</th>
+        <th>Gate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Below ATO threshold (verify: ~$10,000 net GST)</td>
+        <td>Next BAS — correction included as adjustment</td>
+        <td>Entity, BAS agent, or tax agent</td>
+        <td>H1</td>
+      </tr>
+      <tr>
+        <td>Above threshold or pattern of errors</td>
+        <td>Formal BAS amendment for the affected period</td>
+        <td>Registered BAS agent or registered tax agent</td>
+        <td>H1</td>
+      </tr>
+      <tr>
+        <td>Error involving fraud or evasion</td>
+        <td>Formal amendment plus voluntary disclosure — H1 gate essential</td>
+        <td>Registered tax agent</td>
+        <td>H1/H2</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr />
+
+  <h3>Worked example — Robert Kalinowski: motor vehicle ITC overclaim</h3>
+
+  <div class="callout">
+    <p><strong>Assumed-fact illustration:</strong> The following example uses a fictional entity and assumed facts for instructional purposes. It does not constitute legal or tax advice. Verify all thresholds and procedures against current ATO guidance and GSTA provisions before acting.</p>
+  </div>
+
+  <p>Robert Kalinowski operates a sole-trader building services business and is GST-registered. In the September 2025 quarter, he claimed a full ITC on his work vehicle purchase — $4,200 in GST. On review, his bookkeeper identifies that the vehicle is used 50% for business and 50% for private travel. The full ITC was incorrect under GSTA s 11-15, which limits creditable acquisitions to the extent of creditable purpose.</p>
+
+  <p>The gst-orchestrator receives the correction request and dispatches the bas-agent with the amendment parameters. The bas-agent calls the ITC engine:</p>
+
+  <pre><code>/itc-engine \
+  --acquisition-type "motor_vehicle" \
+  --gst-on-acquisition 4200.00 \
+  --creditable-purpose-fraction 0.50 \
+  --period 2025-Q3</code></pre>
+
+  <p>Engine output:</p>
+
+  <pre><code>{
+  "itc_entitlement": 2100.00,
+  "statutory_basis": "GSTA s 11-15",
+  "creditable_purpose_fraction": 0.50,
+  "engine_ref": "ITC-ENG-20261024-001",
+  "determinism_flag": "FIGURE_OWNED_BY_ENGINE"
+}</code></pre>
+
+  <p>The bas-agent confirms the net adjustment is $2,100 understated GST liability. The error is above the next-BAS correction threshold, so a formal amendment is required. The audit-trail-agent logs the amendment event with a timestamp.</p>
+
+  <p>H1 gate fires: the amendment workpaper is presented to Robert's registered BAS agent, who reviews the creditable purpose calculation, confirms the statutory basis under s 11-15, and lodges the amendment through the Business Portal.</p>
+
+  <p><strong>What this illustrates:</strong> The ITC engine owns the corrected figure — the bas-agent reasons about creditable purpose but does not assert a number. The audit-trail-agent creates a timestamped provenance record that will survive any subsequent ATO review of the amendment. The H1 gate ensures the amendment is lodged by an authorised agent, not by the agentic system itself.</p>
+
+  <hr />
+
+  <h3>Voluntary disclosure — reducing penalty exposure</h3>
+
+  <p>When an entity discovers a GST error before the ATO raises it, voluntary disclosure is the most effective penalty-reduction mechanism available. The ATO's penalty regime for GST shortfalls rewards early disclosure materially. The following penalty-reduction rules apply under TAA 1953 Sch 1 s 284-225, with ATO guidance in MT 2012/3 (as at June 2026 — verify against current ATO penalty guidance before advising a client):</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Disclosure timing</th>
+        <th>Base penalty reduction</th>
+        <th>Effective base penalty rate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Before ATO notification of an examination (audit or review)</td>
+        <td>80% reduction</td>
+        <td>Nil penalty if the shortfall is under $1,000 (or there is no shortfall)</td>
+      </tr>
+      <tr>
+        <td>After ATO notification of an examination</td>
+        <td>20% reduction</td>
+        <td>Only where the disclosure saves the ATO significant time or resources</td>
+      </tr>
+      <tr>
+        <td>No disclosure — shortfall identified by ATO</td>
+        <td>No reduction</td>
+        <td>Full base penalty (25% reasonable care / 50% recklessness / 75% intentional disregard)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The audit-trail-agent records the voluntary disclosure event with a precise timestamp. That timestamp is the evidence that disclosure preceded ATO notification — and it is the difference between an 80% reduction of the base penalty (nil penalty if the shortfall is under $1,000) and no reduction at all on what may be a material shortfall.</p>
+
+  <pre><code>/audit-trail --record-event \
+  --event-type "voluntary_disclosure" \
+  --entity "Wei Chen Consulting Pty Ltd" \
+  --abn 77401234567 \
+  --period 2025-Q4 \
+  --shortfall-amount 8750.00 \
+  --disclosure-reason "GST-free classification error on consulting services to non-resident" \
+  --timestamp-utc "2026-06-15T09:14:32Z"</code></pre>
+
+  <p>Audit-trail output:</p>
+
+  <pre><code>{
+  "event_ref": "AT-VD-2025Q4-WC-001",
+  "event_type": "voluntary_disclosure",
+  "timestamp_utc": "2026-06-15T09:14:32Z",
+  "pre_notification": true,
+  "expected_penalty_rate": "0% — disclosure before ATO notification",
+  "shortfall_amount": 8750.00,
+  "provenance_hash": "sha256:a3f9c1...",
+  "h1_gate": "REQUIRED — registered tax agent should coordinate voluntary disclosure"
+}</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> Voluntary disclosure is one of the clearest illustrations of why the audit-trail-agent matters beyond mere record-keeping. The timestamp is not bureaucratic overhead — it is the evidentiary anchor that establishes the entity's good faith and triggers the maximum penalty reduction. If the disclosure event is recorded in the agent system but not timestamped at the moment of discovery, you lose the ability to prove pre-notification timing. Always record the event when it is discovered, not when you get around to lodging the amendment.</p>
+  </div>
+
+  <p>A registered tax agent should coordinate the voluntary disclosure. While a BAS agent can prepare the amended BAS, the voluntary disclosure letter to the ATO — which sets out the nature of the error, the statutory basis, and the corrected figures — is best handled by a registered tax agent who can frame the disclosure in terms that maximise the penalty reduction and minimise the risk of the ATO treating the disclosure as something other than voluntary.</p>
+
+  <hr />
+
+  <h3>Worked example — Wei Chen: GST-free classification error on consulting services</h3>
+
+  <div class="callout">
+    <p><strong>Assumed-fact illustration:</strong> The following example uses a fictional entity and assumed facts for instructional purposes. It does not constitute legal or tax advice.</p>
+  </div>
+
+  <p>Wei Chen Consulting Pty Ltd provides business consulting services. In the December 2025 quarter, Wei's bookkeeper classified certain consulting services supplied to a non-resident client as GST-free under GSTA s 38-190. On review, the gst-orchestrator flags that the services were rendered in Australia to a non-resident who was in Australia at the time of supply — a condition that removes the GST-free status under s 38-190(1), table item 2. The correct treatment is taxable supply at 10%.</p>
+
+  <p>The shortfall is $8,750 in uncollected GST. The discovery occurs before the ATO has opened any review of Wei's affairs.</p>
+
+  <p>The audit-trail-agent records the disclosure event at the moment of discovery. The bas-agent prepares the amendment workpaper, and the ITC engine confirms the correct GST output:</p>
+
+  <pre><code>/itc-engine \
+  --supply-type "consulting_services_non_resident" \
+  --in-australia-at-supply true \
+  --consideration-inclusive 96250.00 \
+  --period 2025-Q4</code></pre>
+
+  <p>Engine output:</p>
+
+  <pre><code>{
+  "gst_on_supply": 8750.00,
+  "gst_calculation": "1/11th of GST-inclusive price",
+  "statutory_basis": "GSTA s 9-5, s 38-190(1) table item 2",
+  "supply_classification": "taxable — non-resident in Australia at time of supply",
+  "engine_ref": "GST-ENG-20261015-WC-001",
+  "determinism_flag": "FIGURE_OWNED_BY_ENGINE"
+}</code></pre>
+
+  <p>H1 gate fires: Wei's registered tax agent reviews the disclosure package — the engine output, the audit-trail event record, and the amendment workpaper — and coordinates the voluntary disclosure letter and BAS amendment lodgement.</p>
+
+  <p><strong>What this illustrates:</strong> The audit-trail timestamp established that disclosure preceded ATO notification, reducing the base penalty by 80% (the shortfall exceeds $1,000, so the nil-penalty rule does not apply) — from a potential 25% reasonable-care penalty to approximately 5%, with remission arguments remaining. The engine confirmed the correct GST figure using the 1/11th method on the GST-inclusive consideration — never 10% of the GST-exclusive price. The H1 gate ensures a registered tax agent frames the voluntary disclosure in terms that protect Wei's position.</p>
+
+  <hr />
+
+  <h3>ATO audit process — information gathering and access powers</h3>
+
+  <p>The ATO has broad access powers under the TAA. An audit may take three forms: a desk review (conducted by correspondence), a field audit (ATO officers attend the entity's premises), or a formal compliance audit. The form the ATO chooses depends on the nature of the compliance risk it has identified.</p>
+
+  <p>In all three forms, the ATO may request:</p>
+
+  <ul>
+    <li>Tax invoices for the period under review</li>
+    <li>Adjustment notes</li>
+    <li>Import documents and customs entries</li>
+    <li>Contracts, agreements, and correspondence relating to supplies</li>
+    <li>Classification workpapers and rationale</li>
+    <li>Agent system outputs, including the provenance envelopes produced by the ITC engine</li>
+  </ul>
+
+  <p>The audit-trail-agent is the primary response tool for an ATO audit. It holds a complete, chronologically ordered record of every transaction processed in the agentic stack for the period under review, including the engine call parameters, engine outputs, statutory bases cited, and the practitioner gate events.</p>
+
+  <pre><code>/audit-trail --generate-audit-response \
+  --entity "Sasha Petrova Pty Ltd" \
+  --abn 33512345678 \
+  --period 2025-Q1 2025-Q4 \
+  --format "ato_audit_bundle" \
+  --include "tax_invoices,engine_outputs,classification_rationale,gate_events"</code></pre>
+
+  <p>The audit bundle output:</p>
+
+  <pre><code>{
+  "bundle_ref": "AUDIT-BUNDLE-SP-20260610-001",
+  "entity": "Sasha Petrova Pty Ltd",
+  "periods_covered": ["2025-Q1", "2025-Q2", "2025-Q3", "2025-Q4"],
+  "transaction_count": 847,
+  "engine_calls_included": 847,
+  "gate_events_included": 12,
+  "provenance_hashes_verified": true,
+  "h1_gate": "REQUIRED — all ATO audit correspondence must be handled by registered tax agent",
+  "bundle_format": "ato_audit_bundle_v2"
+}</code></pre>
+
+  <div class="callout">
+    <p><strong>H1 gate:</strong> The audit-trail-agent assembles the information package. It does not respond to the ATO. Every piece of correspondence with the ATO in the context of an audit — requests for information, position papers, proposed adjustments — must be handled by a registered tax agent. The agent system is the evidence base; the registered tax agent is the channel through which that evidence is presented.</p>
+  </div>
+
+  <p>The ATO's access powers under TAA s 353-10 extend to electronic records. Engine outputs stored by the audit-trail-agent, including provenance hashes, are electronic records subject to ATO access. The audit-trail-agent's provenance architecture is designed to produce outputs that are directly usable as ATO responses without post-hoc reconstruction.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Audit type</th>
+        <th>ATO access method</th>
+        <th>Primary response tool</th>
+        <th>Gate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Desk review</td>
+        <td>Written information request</td>
+        <td>audit-trail-agent — correspondence bundle</td>
+        <td>H1</td>
+      </tr>
+      <tr>
+        <td>Field audit</td>
+        <td>Attend premises; inspect records</td>
+        <td>audit-trail-agent — full period bundle; tax invoices</td>
+        <td>H1</td>
+      </tr>
+      <tr>
+        <td>Formal audit</td>
+        <td>Statutory access; third-party requests</td>
+        <td>audit-trail-agent + bas-agent amendment workpapers</td>
+        <td>H1 — registered tax agent essential</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr />
+
+  <h3>Record-keeping obligations for GST — five years</h3>
+
+  <p>Under the TAA, GST records must be kept for five years from the date the BAS to which they relate was lodged. This is not a soft guidance figure — it is a statutory obligation. An entity that cannot produce records on ATO request may face penalties separate from any GST shortfall.</p>
+
+  <p>Records that must be kept include:</p>
+
+  <ul>
+    <li>Tax invoices issued and received (GSTA s 29-70)</li>
+    <li>Adjustment notes</li>
+    <li>Import documents</li>
+    <li>Contracts and agreements relevant to supply classification</li>
+    <li>Workpapers and classification rationale</li>
+    <li>Engine outputs and provenance envelopes</li>
+    <li>BAS lodgement confirmations and any amendments</li>
+  </ul>
+
+  <p>The audit-trail-agent satisfies the record-keeping obligation for engine-computed figures. Every engine call generates a provenance envelope — containing the engine inputs, the statutory basis, the output figure, and a tamper-evident hash — that is stored with a timestamp and linked to the BAS period. That envelope, when produced in response to an ATO request, demonstrates both the figure and the reasoning that produced it.</p>
+
+  <pre><code>/audit-trail --verify-retention \
+  --entity "Coastal Health Services Pty Ltd" \
+  --abn 19678901234 \
+  --oldest-period 2020-Q4 \
+  --check-completeness true</code></pre>
+
+  <p>Retention check output:</p>
+
+  <pre><code>{
+  "retention_check_ref": "RETAIN-CHS-20260624-001",
+  "periods_checked": 22,
+  "earliest_period": "2020-Q4",
+  "all_periods_complete": true,
+  "missing_records": [],
+  "five_year_obligation_met": true,
+  "earliest_safe_destruction_date": "2026-06-30",
+  "note": "Do not destroy records until BAS lodgement date for the period is confirmed — verify with registered tax agent"
+}</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> Practitioners sometimes treat record-keeping as a filing task and engine outputs as throwaway workpapers. They are not. In an ATO audit, the provenance envelope is what transforms an agent-computed ITC figure from a number on a page into a defensible, timestamped, hash-verified calculation. Entities that run the agentic stack but do not retain engine outputs are discarding the most valuable part of the system's audit trail.</p>
+  </div>
+
+  <p>Records may be kept in paper or electronic form. The ATO accepts electronic records provided they are complete, readable, and can be produced without excessive delay. The audit-trail-agent's storage architecture satisfies these conditions for every transaction it processes — but the entity remains responsible for any records that predate the agentic system or that were processed outside it.</p>
+
+  <hr />
+
+  <h3>Worked example — Sasha Petrova: ATO desk review of residential vs taxable supply classification</h3>
+
+  <div class="callout">
+    <p><strong>Assumed-fact illustration:</strong> The following example uses a fictional entity and assumed facts for instructional purposes. It does not constitute legal or tax advice.</p>
+  </div>
+
+  <p>Sasha Petrova Pty Ltd is a property management company. The ATO issues a written information request querying the GST treatment of several rental income lines in the 2025 calendar year BAS periods. The ATO's question: were any of these supplies taxable rather than input-taxed?</p>
+
+  <p>Sasha's registered tax agent initiates the audit-trail-agent bundle for the relevant periods:</p>
+
+  <pre><code>/audit-trail --generate-audit-response \
+  --entity "Sasha Petrova Pty Ltd" \
+  --abn 33512345678 \
+  --period 2025-Q1 2025-Q4 \
+  --query-topic "residential_rental_classification" \
+  --include "classification_rationale,engine_outputs,statutory_basis"</code></pre>
+
+  <p>The audit-trail-agent retrieves the classification rationale recorded at the time each rental supply was processed:</p>
+
+  <pre><code>{
+  "supply_lines_reviewed": 34,
+  "classification_applied": "input-taxed — residential rent",
+  "statutory_basis": "GSTA s 40-35(1)(a)",
+  "note": "Residential rent is input-taxed, not GST-free. No ITC entitlement on related acquisitions.",
+  "evidence": "Tenancy agreements on file; all premises residential",
+  "engine_calls": 0,
+  "reason_no_engine_call": "Input-taxed supplies produce no GST — no engine computation required",
+  "audit_trail_ref": "AT-2025-SP-RENTAL-001"
+}</code></pre>
+
+  <p>H1 gate fires: Sasha's registered tax agent reviews the bundle, confirms the statutory basis under GSTA s 40-35(1)(a), and responds to the ATO's information request in writing, attaching the classification rationale and tenancy agreement evidence.</p>
+
+  <p><strong>What this illustrates:</strong> Residential rent is input-taxed under GSTA s 40-35 — it is never GST-free, and the distinction matters because input-taxed supplies deny ITC entitlement on related acquisitions while GST-free supplies do not. The audit-trail-agent preserved the classification rationale at the time of processing, allowing the registered tax agent to respond to the ATO's query without reconstructing reasoning from memory. The H1 gate handled all ATO correspondence.</p>
+
+  <hr />
+
+  <h3>Objections — deadline, grounds, and process</h3>
+
+  <p>When the ATO issues an assessment or a decision that an entity disagrees with — including a disallowed ITC claim, a GST shortfall assessment, or a penalty notice — the entity has the right to lodge a formal objection under Part IVC of the TAA.</p>
+
+  <p>For a GST assessment, the objection period is 4 years and one day from the date the assessment is given (tax periods from 1 July 2012); for an amended assessment, the later of 60 days from the amended assessment or the original 4-year period; for reviewable GST decisions (e.g. private rulings), 60 days. Verify the applicable period against the specific notice — and never sit on it. Missing the deadline may require an application for extension, which is not guaranteed.</p>
+
+  <p>An objection must state the grounds. The grounds are the statutory reasons why the ATO's position is wrong. Saying "we disagree" is not a ground. The grounds must identify:</p>
+
+  <ul>
+    <li>The specific provision of the GSTA or TAA that the ATO has applied incorrectly</li>
+    <li>The correct interpretation of that provision</li>
+    <li>The facts that support the entity's position</li>
+    <li>The amount of the claimed overstatement or underpayment</li>
+  </ul>
+
+  <p>The gst-orchestrator can assist in drafting the grounds by drawing on the classification rationale, engine outputs, and statutory citations stored in the audit-trail-agent. However, the drafting of formal objection grounds is legal work.</p>
+
+  <div class="callout">
+    <p><strong>H2 gate — formal objections require a registered tax agent:</strong> A BAS agent is not authorised to handle formal tax disputes. The objection process under TAA Part IVC is territory for a registered tax agent. If the objection is unsuccessful and the entity wishes to appeal to the Administrative Appeals Tribunal (AAT) or the Federal Court, a registered tax agent — and potentially a barrister — is required. The agentic stack produces the evidence base; the registered tax agent owns the dispute strategy.</p>
+  </div>
+
+  <pre><code>/gst-orchestrator --dispute \
+  --entity "Coastal Health Services Pty Ltd" \
+  --abn 19678901234 \
+  --dispute-type "objection" \
+  --ato-notice-ref "ATO-NOTIF-2026-0431" \
+  --notice-date "2026-05-15" \
+  --objection-deadline "2026-07-14" \
+  --disputed-amount 42300.00 \
+  --disputed-classification "mixed_supply_vs_gst_free_health"</code></pre>
+
+  <p>Orchestrator routing output:</p>
+
+  <pre><code>{
+  "dispute_ref": "DISP-CHS-2026-001",
+  "entity": "Coastal Health Services Pty Ltd",
+  "dispute_type": "formal_objection",
+  "objection_deadline": "2026-07-14",
+  "days_remaining": 20,
+  "agents_dispatched": ["audit-trail-agent", "bas-agent"],
+  "tasks": [
+    "Retrieve all engine outputs and classification rationale for disputed supplies",
+    "Prepare amended classification workpaper",
+    "Identify statutory basis for entity's position"
+  ],
+  "h2_gate": "FIRED — registered tax agent required for formal objection lodgement",
+  "h1_gate_insufficient": true,
+  "note": "BAS agents cannot lodge formal objections under TAA Part IVC"
+}</code></pre>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Dispute stage</th>
+        <th>Agentic stack role</th>
+        <th>Gate</th>
+        <th>Who handles</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>BAS amendment</td>
+        <td>bas-agent prepares workpaper; ITC engine recomputes</td>
+        <td>H1</td>
+        <td>Registered BAS agent or registered tax agent</td>
+      </tr>
+      <tr>
+        <td>Voluntary disclosure</td>
+        <td>audit-trail-agent timestamps; bas-agent prepares amendment</td>
+        <td>H1</td>
+        <td>Registered tax agent recommended</td>
+      </tr>
+      <tr>
+        <td>ATO audit correspondence</td>
+        <td>audit-trail-agent provides bundle; agents cannot respond directly</td>
+        <td>H1</td>
+        <td>Registered tax agent</td>
+      </tr>
+      <tr>
+        <td>Formal objection</td>
+        <td>audit-trail-agent + bas-agent prepare evidence base</td>
+        <td>H2</td>
+        <td>Registered tax agent — BAS agent insufficient</td>
+      </tr>
+      <tr>
+        <td>AAT or Federal Court appeal</td>
+        <td>Evidence base; no agent role in proceedings</td>
+        <td>H2</td>
+        <td>Registered tax agent; barrister for court</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr />
+
+  <h3>Worked example — Coastal Health Services: objection against GST-free health supply disallowance</h3>
+
+  <div class="callout">
+    <p><strong>Assumed-fact illustration:</strong> The following example uses a fictional entity and assumed facts for instructional purposes. It does not constitute legal or tax advice.</p>
+  </div>
+
+  <p>Coastal Health Services Pty Ltd operates a multi-disciplinary health clinic providing medical, allied health, and wellness services. The ATO audits the December 2025 half-year and issues an assessment disallowing $42,300 in ITCs on the ground that the entity's supplies were wholly GST-free health supplies under GSTA Division 38-B, and therefore the acquisitions related to those supplies were not creditable acquisitions. Coastal Health disputes this: it says some of its services are taxable supplies (wellness coaching, non-therapeutic massage) and the ITCs relating to those taxable supplies should be allowed.</p>
+
+  <p>The gst-orchestrator dispatches the audit-trail-agent to retrieve the classification rationale for the disputed period:</p>
+
+  <pre><code>/audit-trail --retrieve \
+  --entity "Coastal Health Services Pty Ltd" \
+  --abn 19678901234 \
+  --period 2025-H2 \
+  --filter "supply_classification" \
+  --include "engine_outputs,statutory_basis,practitioner_notes"</code></pre>
+
+  <p>The audit-trail-agent returns the original classification workpaper, which shows that the entity's supply-classifier-agent classified wellness coaching and non-therapeutic massage as taxable supplies at the time of processing, with the following engine call recorded:</p>
+
+  <pre><code>{
+  "supply_ref": "SUPPLY-CHS-WELLNESS-2025H2",
+  "supply_type": "wellness_coaching_non_therapeutic",
+  "classification": "taxable",
+  "gst_rate": "10%",
+  "statutory_basis": "GSTA s 9-5; Division 38-B does not extend to non-therapeutic wellness services",
+  "engine_ref": "GST-ENG-20260115-CHS-WELLNESS",
+  "itc_entitlement_on_related_acquisitions": "full — creditable acquisitions under GSTA s 11-5",
+  "practitioner_note": "H1 gate: registered tax agent confirmed classification at time of BAS lodgement"
+}</code></pre>
+
+  <p>The bas-agent prepares the objection evidence bundle, correlating the ITC claims to the taxable supply classifications. The ITC engine recomputes the creditable acquisitions on a supply-by-supply basis.</p>
+
+  <p>H2 gate fires: Coastal Health's registered tax agent reviews the full evidence bundle, drafts the objection grounds under TAA Part IVC, and lodges the formal objection within the 60-day deadline. The grounds assert that the ATO has incorrectly classified all supplies as GST-free health supplies when a materially significant proportion are taxable supplies, citing GSTA s 9-5 and the exclusion of non-therapeutic services from Division 38-B.</p>
+
+  <p><strong>What this illustrates:</strong> The audit-trail-agent's provenance records — timestamped at the moment of original classification, not reconstructed at dispute time — provide the evidential foundation for the objection. The H2 gate fires for formal objections because TAA Part IVC is outside the scope of BAS agent authorisation; a registered tax agent must lodge. The agentic stack produces the evidence; the registered tax agent owns the legal strategy.</p>
+
+  <hr />
+
+  <h3>The H1/H2 gate distinction — why it matters for disputes</h3>
+
+  <p>The gate structure in the agentic stack is not a formality. It maps to real legal distinctions in who is authorised to do what under the Tax Agent Services Act 2009 (TASA).</p>
+
+  <p>A BAS agent is registered to provide BAS services — preparing and lodging activity statements, advising on BAS obligations, and representing a client in ATO dealings that relate to BAS matters. A registered tax agent has a broader authorisation that extends to tax advice, formal dispute resolution, and representation in proceedings.</p>
+
+  <p>Formal objections under TAA Part IVC are not BAS services. They are tax services. Lodging a formal objection, drafting objection grounds that cite GSTA provisions and dispute an ATO legal interpretation, and representing a client in an AAT proceeding — these are all registered tax agent territory. Running them through a BAS agent is not just inadvisable; it may be unlawful under TASA.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The single most common gate error I see in agentic GST practices is treating every H gate as equivalent. It is not. For BAS amendments and voluntary disclosures, an experienced BAS agent with a strong working relationship with the entity is often sufficient. For an objection where $42,000 in ITCs is in dispute, the gate is H2, the adviser is a registered tax agent, and the question of whether to take an unsuccessful objection to the AAT is a strategic call that requires both legal and commercial judgement. The agentic stack informs that call — it does not make it.</p>
+  </div>
+
+  <p>The gate routing in the gst-orchestrator reflects these distinctions. When the orchestrator identifies a formal dispute pathway, it fires the H2 gate flag and routes the evidence bundle to the H2 holding queue — not to the practitioner's general task list. That separation ensures the right adviser receives the right brief.</p>
+
+  <pre><code>{
+  "gate_fired": "H2",
+  "gate_reason": "formal_objection_under_taa_part_ivc",
+  "authorised_handler": "registered_tax_agent_only",
+  "bas_agent_authorised": false,
+  "evidence_bundle_ref": "DISP-CHS-2026-001",
+  "action_required": "Registered tax agent to review bundle and lodge objection within deadline",
+  "deadline": "2026-07-14",
+  "days_remaining": 20
+}</code></pre>
+
+  <hr />
+
+  <h3>Spine rules in the disputes context</h3>
+
+  <p>The four spine rules of this book apply with particular force in the disputes context, where the stakes are highest.</p>
+
+  <p><strong>DETERMINISM-FIRST:</strong> In a dispute, every figure the entity asserts must be traceable to the ITC engine. An agent-produced narrative is not a figure. If the entity is asserting that the correct ITC entitlement for a period is $42,300 rather than zero, that number must come from an ITC engine call with a recorded engine reference. An ATO auditor or AAT member who receives a figure without a computation trail will treat it with appropriate scepticism.</p>
+
+  <p><strong>H1/H2 GATES:</strong> BAS amendments and audit correspondence are H1 territory. Formal objections and tribunal proceedings are H2 territory. The agentic system fires the correct gate; the practitioner must honour it. Proceeding through the wrong gate — or bypassing the gate entirely — is the fastest way to lose a dispute that should have been won.</p>
+
+  <p><strong>VERIFY:</strong> Every statutory reference in this chapter is cited as at June 2026. GST penalty rates, BAS correction thresholds, objection timeframes, and ATO access powers are subject to legislative amendment and ATO guidance updates. Verify against current ATO web guidance, the GSTA, and the TAA before advising a client or lodging a document.</p>
+
+  <p><strong>GSTA-GOVERNS:</strong> Every supply classification in a dispute is a statutory question. The ATO's position will cite provisions. The entity's response must cite provisions. The audit-trail-agent preserves the original statutory basis at the time of classification — that is the entity's primary evidentiary asset in any dispute about whether a supply was classified correctly.</p>
+
+  <pre><code>{
+  "spine_rules_applied": {
+    "DETERMINISM_FIRST": "All disputed figures traced to ITC engine calls with engine_ref",
+    "H1_H2_GATES": "H1 for amendments/audit; H2 for objections/tribunal",
+    "VERIFY": "All penalty rates and thresholds flagged for verification as at June 2026",
+    "GSTA_GOVERNS": "All classifications cite GSTA division/section; preserved in audit-trail"
+  }
+}</code></pre>
+
+  <hr />
+
+  <h3>Practical checklist — when a dispute arises</h3>
+
+  <p>When an entity or practitioner identifies a potential GST dispute, the following sequence applies:</p>
+
+  <ol>
+    <li>Identify the error or disagreement and the period affected</li>
+    <li>Run the audit-trail-agent to retrieve all engine outputs, classifications, and gate events for the period</li>
+    <li>Determine whether the error was made by the entity (consider voluntary disclosure) or by the ATO (consider objection)</li>
+    <li>If voluntary disclosure: record the disclosure event with the audit-trail-agent immediately; engage registered tax agent to coordinate disclosure and amendment</li>
+    <li>If ATO assessment: identify the objection deadline (4 years for GST assessments; 60 days for reviewable decisions — verify the notice); engage registered tax agent immediately — do not wait until the deadline looms</li>
+    <li>Prepare the evidence bundle using the audit-trail-agent and bas-agent</li>
+    <li>Fire the correct gate: H1 for amendments and audit correspondence; H2 for objections and appeals</li>
+    <li>Never respond to the ATO through the agentic system directly — all ATO correspondence is a gate-owner task</li>
+  </ol>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 14 covers the GST compliance checklist — a period-end review covering every major classification risk, gate event, record-keeping checkpoint, and engine validation step, structured as a practitioner sign-off tool for the quarterly BAS cycle.</p>
+  </div>
+
+</section>

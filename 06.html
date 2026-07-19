@@ -1,0 +1,646 @@
+<section class="content" id="chapter-06">
+  <h2 class="section-title"><span class="num">06</span> Mixed Supplies and ITC Apportionment</h2>
+  <p class="section-en">Creditable purpose, the apportionment methods, reduced ITCs, and the itc-apportionment-agent</p>
+  <p class="section-intro">Most GST work is clean: a taxable supply produces an ITC; an input-taxed supply does not. The hard work starts when a single acquisition funds both. An overhead invoice, a shared IT system, a corporate bank account — these straddle the line between taxable and input-taxed activity every time they are incurred. The law requires apportionment. The GSTA 1999 permits several approaches. The itc-apportionment-agent selects the method, runs the numbers through the ITC engine, and returns a workpaper. The practitioner reviews it and signs off. That division of labour is the subject of this chapter.</p>
+
+  <hr />
+
+  <h3 id="06.1">Creditable Purpose — Partial vs Full</h3>
+
+  <p>The ITC right exists only for acquisitions made for a <em>creditable purpose</em>. The governing provision is s11-15 of the GSTA 1999. An acquisition is for a creditable purpose to the extent that it is made in carrying on an enterprise — except to the extent that it relates to making input-taxed supplies or is of a private or domestic nature.</p>
+
+  <p>Full creditable purpose is the simple case: every dollar of the acquisition is devoted to taxable or GST-free activity. The ITC = 1/11th of the GST-inclusive price. No apportionment required.</p>
+
+  <p>Partial creditable purpose arises when part of the acquisition relates to:</p>
+
+  <ul>
+    <li>making input-taxed supplies (financial supplies, residential rent); or</li>
+    <li>private or domestic use.</li>
+  </ul>
+
+  <p>In that case, the ITC is reduced proportionally. The formula is:</p>
+
+  <pre><code>  ITC = (1/11th of GST-inclusive price) × creditable percentage</code></pre>
+
+  <p>The creditable percentage is not a figure the agent invents. The ITC engine computes it from inputs supplied by the itc-apportionment-agent — inputs derived from the chosen apportionment method. The agent classifies. The engine calculates. The practitioner reviews.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The distinction between full and partial creditable purpose is conceptually simple but practically messy. The moment a business has any input-taxed activity — even a single residential investment property or a basic transaction account earning interest — every overhead acquisition is potentially mixed. I see practitioners miss this because the input-taxed activity is small. Small does not mean zero. Any input-taxed revenue triggers the apportionment obligation under s11-15 GSTA. Verify the business's revenue mix before claiming full creditable purpose on overheads.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Acquisition type</th>
+        <th>Creditable purpose</th>
+        <th>ITC entitlement</th>
+        <th>GSTA reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Wholly for taxable/GST-free activity</td>
+        <td>Full (100%)</td>
+        <td>1/11th of GST-inclusive price</td>
+        <td>s11-20 GSTA</td>
+      </tr>
+      <tr>
+        <td>Partly for input-taxed activity</td>
+        <td>Partial (creditable %)</td>
+        <td>1/11th × creditable percentage</td>
+        <td>s11-15 GSTA</td>
+      </tr>
+      <tr>
+        <td>Wholly for input-taxed activity</td>
+        <td>None (0%)</td>
+        <td>Nil</td>
+        <td>s11-15(2) GSTA</td>
+      </tr>
+      <tr>
+        <td>Private or domestic use</td>
+        <td>None (0%)</td>
+        <td>Nil</td>
+        <td>s11-15(2) GSTA</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="table-note">Current as at June 2026. Verify against the GSTA 1999 and ATO guidance before relying.</p>
+
+  <hr />
+
+  <h3 id="06.2">The Direct Attribution Method</h3>
+
+  <p>The direct attribution method is the preferred approach where the facts permit it. The practitioner — or the itc-apportionment-agent — traces each acquisition to its actual use. If an acquisition is used solely for taxable activity, it attracts a full ITC. If it is used solely for making input-taxed supplies, it attracts no ITC. If it is genuinely shared, the agent calculates the proportion based on actual use.</p>
+
+  <p>The method works well for acquisitions where the use is demonstrable and documented:</p>
+
+  <ul>
+    <li>dedicated equipment used only in the taxable division;</li>
+    <li>professional advice obtained solely for the input-taxed lending book;</li>
+    <li>software licences bought exclusively for the taxable trading desk.</li>
+  </ul>
+
+  <p>It breaks down for overhead costs — rent, utilities, shared IT infrastructure — where actual use cannot be easily measured. For those, the turnover-based method is typically more practical.</p>
+
+  <p>The agent invocation for direct attribution looks like this:</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --method direct-attribution \
+    --acquisition-id ACQ-2026-0441 \
+    --taxable-use-pct 100 \
+    --input-taxed-use-pct 0 \
+    --acquisition-price 8800.00 \
+    --gst-inclusive true</code></pre>
+
+  <p>With 100% taxable use the itc-apportionment-agent routes immediately to the ITC engine for the standard 1/11th calculation:</p>
+
+  <pre><code>  itc-engine.compute({
+    method: "standard",
+    gstInclusivePrice: 8800.00,
+    creditablePercentage: 1.00
+  })
+  // returns: { itc: 800.00, gst: 800.00, noOverride: true }</code></pre>
+
+  <p>For a split acquisition — say, 60% taxable, 40% input-taxed — the invocation and engine call change:</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --method direct-attribution \
+    --acquisition-id ACQ-2026-0887 \
+    --taxable-use-pct 60 \
+    --input-taxed-use-pct 40 \
+    --acquisition-price 11000.00 \
+    --gst-inclusive true
+
+  // Agent calls engine:
+  itc-engine.compute({
+    method: "apportioned",
+    gstInclusivePrice: 11000.00,
+    creditablePercentage: 0.60
+  })
+  // returns: { itc: 600.00, gst: 1000.00, noOverride: true }</code></pre>
+
+  <p>The engine returns the ITC ($600.00 = 1/11th of $11,000 × 60%). The $400.00 non-creditable portion is not claimed. The noOverride flag is set. The agent records the workpaper.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> Direct attribution is the most defensible method in an ATO review because the logic is explicit and tied to actual use. The risk is over-claiming: practitioners who attribute a shared cost to taxable use because it is "mostly" used that way. Mostly is not 100%. If the actual split is 70/30, claim 70%. The itc-apportionment-agent enforces this — it will not accept an attribution of 100% where the use evidence supports something lower. That enforcement is a feature, not a constraint.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="06.3">The Turnover-Based Apportionment Method</h3>
+
+  <p>Where direct attribution is impractical for overhead or shared acquisitions, the turnover-based method provides a fair and reasonable proxy. The creditable percentage equals the ratio of taxable supplies (including GST-free supplies) to total supplies for the relevant period.</p>
+
+  <pre><code>  creditable percentage =
+    (taxable turnover + GST-free turnover) / total turnover</code></pre>
+
+  <p>Total turnover includes taxable, GST-free, and input-taxed supplies. It excludes amounts that are not supplies — for example, capital receipts, dividends, and government grants (verify treatment of specific items against ATO guidance).</p>
+
+  <p>The itc-apportionment-agent computes the turnover ratio from the financial data provided:</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --method turnover-based \
+    --taxable-turnover 1200000 \
+    --gst-free-turnover 300000 \
+    --input-taxed-turnover 500000 \
+    --total-turnover 2000000 \
+    --acquisition-price 22000.00 \
+    --gst-inclusive true</code></pre>
+
+  <p>The agent derives the creditable percentage and calls the engine:</p>
+
+  <pre><code>  // Agent derives:
+  // creditable % = (1,200,000 + 300,000) / 2,000,000 = 75%
+
+  itc-engine.compute({
+    method: "turnover-apportioned",
+    gstInclusivePrice: 22000.00,
+    creditablePercentage: 0.75,
+    turnoverRationale: {
+      taxable: 1200000,
+      gstFree: 300000,
+      inputTaxed: 500000,
+      total: 2000000
+    }
+  })
+  // returns: { itc: 1500.00, gst: 2000.00, noOverride: true }</code></pre>
+
+  <p>The workpaper records the turnover breakdown, the derived creditable percentage, the engine's ITC figure, and the as-at date. The practitioner reviews the turnover inputs before approving.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Method</th>
+        <th>Best suited to</th>
+        <th>Creditable % basis</th>
+        <th>ATO acceptance</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Direct attribution</td>
+        <td>Dedicated acquisitions with clear use</td>
+        <td>Actual use percentage</td>
+        <td>Preferred where practicable</td>
+      </tr>
+      <tr>
+        <td>Turnover-based</td>
+        <td>Overhead/shared acquisitions</td>
+        <td>Taxable+GST-free turnover / total turnover</td>
+        <td>Generally accepted as fair and reasonable</td>
+      </tr>
+      <tr>
+        <td>Other fair and reasonable method</td>
+        <td>Specialised industries</td>
+        <td>Documented alternative basis</td>
+        <td>Requires ATO agreement for some approaches</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="table-note">Verify the ATO's current position on alternative apportionment methods before applying them. As at June 2026.</p>
+
+  <hr />
+
+  <h3 id="06.4">Annual Adjustments for Capital Acquisitions</h3>
+
+  <p>Capital acquisitions introduce a second layer of complexity. Under Division 129 GSTA, an acquisition with a GST-exclusive value over $1,000 (over $10,000 if it relates to business finance — s 129-10) is reviewed in each adjustment period: actual application is compared with intended application, and an adjustment arises under ss 129-40/129-70/129-75 if they diverge (verify the current thresholds against the GSTA and ATO guidance).</p>
+
+  <p>Adjustment periods are tiered by value (s 129-20 GSTA): two for acquisitions of $5,000 or less, five for acquisitions over $5,000 and under $500,000, and ten for acquisitions of $500,000 or more — one for business-finance acquisitions of $50,000 or less. Each adjustment period, the itc-apportionment-agent checks actual use against intended use. If they diverge, the engine computes an adjustment — either a decreasing adjustment (actual creditable use exceeds intended, producing an additional ITC) or an increasing adjustment (actual creditable use falls below intended, requiring repayment of excess ITC).</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --mode annual-adjustment \
+    --acquisition-id CAP-2024-0012 \
+    --original-creditable-pct 80 \
+    --actual-creditable-pct-this-year 55 \
+    --acquisition-price 110000.00 \
+    --gst-inclusive true \
+    --years-held 2</code></pre>
+
+  <p>The agent identifies a 25-percentage-point divergence and calls the engine for the adjustment:</p>
+
+  <pre><code>  itc-engine.computeAnnualAdjustment({
+    method: "capital-adjustment",
+    gstInclusivePrice: 110000.00,
+    originalCreditablePercentage: 0.80,
+    actualCreditablePercentage: 0.55,
+    yearsHeld: 2,
+    adjustmentPeriod: 5
+  })
+  // returns: {
+  //   adjustmentType: "increasing",
+  //   adjustmentAmount: 2500.00,
+  //   workingNote: "10000.00 × (0.80 − 0.55)",
+  //   noOverride: true
+  // }</code></pre>
+
+  <p>An increasing adjustment of $2,500.00 is added to GST payable on the BAS for the current period — the full ITC on the acquisition ($10,000) multiplied by the divergence (0.80 − 0.55), per s 129-70 GSTA. The engine records the full working. The practitioner reviews before lodgement — this is an H3 gate: practitioner review before proceeding.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The annual adjustment obligation for capital acquisitions is one of the most under-managed GST compliance items I encounter. Practitioners claim the ITC at the time of purchase, intending to track use annually, and then forget. The itc-apportionment-agent helps because it holds the acquisition record and runs the comparison at each period. But it only runs if someone configures it. Build the capital acquisition list into the agent's configuration at the time of purchase, not at year-end when the obligation surfaces.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Scenario</th>
+        <th>Adjustment type</th>
+        <th>Effect on BAS</th>
+        <th>GSTA reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Actual creditable use exceeds intended</td>
+        <td>Decreasing adjustment</td>
+        <td>Additional ITC claimable</td>
+        <td>s 129-40, s 129-75 GSTA</td>
+      </tr>
+      <tr>
+        <td>Actual creditable use falls below intended</td>
+        <td>Increasing adjustment</td>
+        <td>Excess ITC repaid</td>
+        <td>s 129-40, s 129-70 GSTA</td>
+      </tr>
+      <tr>
+        <td>Actual application matches intended application</td>
+        <td>No adjustment required</td>
+        <td>No effect</td>
+        <td>s 129-40 GSTA</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="table-note">Verify current adjustment thresholds against the GSTA 1999 and ATO guidance before relying. As at June 2026.</p>
+
+  <hr />
+
+  <h3 id="06.5">Reduced ITCs — The Financial Supply Concession</h3>
+
+  <p>Financial institutions — and any entity making financial supplies as part of its enterprise — face a structural disadvantage under the input-taxed rules: no ITC on acquisitions related to those supplies. Division 70 of the GSTA 1999 provides a partial remedy: the reduced input tax credit (RITC). Eligible acquisitions related to financial supplies can attract a 75% ITC rather than nil (verify the current RITC rate and eligible acquisition categories against Div 70 GSTA and ATO guidance — as at June 2026).</p>
+
+  <p>RITC-eligible acquisitions are listed in the RITC determination issued by the ATO. They include certain back-office services, management consulting, IT services, and outsourced financial services processing. Not all acquisitions related to financial supplies qualify. The itc-apportionment-agent checks each acquisition against the RITC schedule before calling the engine.</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --method ritc \
+    --acquisition-id FIN-2026-0081 \
+    --acquisition-description "loan processing outsourcing" \
+    --acquisition-price 55000.00 \
+    --gst-inclusive true</code></pre>
+
+  <p>The agent checks the RITC schedule, classifies the acquisition as RITC-eligible, and calls the engine:</p>
+
+  <pre><code>  itc-engine.compute({
+    method: "ritc",
+    gstInclusivePrice: 55000.00,
+    ritcRate: 0.75,
+    ritcScheduleRef: "RITC Determination 2024-01",
+    acquisitionCategory: "financial-services-processing"
+  })
+  // returns: {
+  //   itc: 3750.00,
+  //   gst: 5000.00,
+  //   ritcApplied: true,
+  //   ritcRate: 0.75,
+  //   noOverride: true
+  // }</code></pre>
+
+  <p>The ITC is $3,750.00 — 75% of the 1/11th GST amount of $5,000.00. The remaining 25% ($1,250.00) is not creditable. The engine records the RITC schedule reference and the rate applied. This is critical for audit defensibility.</p>
+
+  <p>Where an acquisition is only partly related to financial supplies and partly to taxable activity, the apportionment is layered. The itc-apportionment-agent applies the turnover-based or direct attribution method first to determine the financial-supply-related portion, then applies RITC to that portion:</p>
+
+  <pre><code>  // Step 1: turnover-based apportionment
+  // taxable portion: 70% → full ITC available
+  // financial supply portion: 30% → RITC applies
+
+  // Step 2 engine call (financial supply portion):
+  itc-engine.compute({
+    method: "ritc-within-apportioned",
+    gstInclusivePrice: 55000.00,
+    financialSupplyPct: 0.30,
+    ritcRate: 0.75,
+    taxablePct: 0.70
+  })
+  // returns: {
+  //   taxableITC: 3500.00,        // 1/11th × 55000 × 70%
+  //   ritcITC: 1125.00,           // 1/11th × 55000 × 30% × 75%
+  //   totalITC: 4625.00,
+  //   noOverride: true
+  // }</code></pre>
+
+  <hr />
+
+  <h3 id="06.6">The itc-apportionment-agent — The Calculation Pipeline</h3>
+
+  <p>The itc-apportionment-agent sits between the transaction list and the ITC engine. Its job is to classify each acquisition, select the apportionment method, derive the creditable percentage inputs, call the engine, and return a workpaper. It does not compute a regulated figure itself. That function belongs to the ITC engine, and the noOverride flag on every engine call enforces it.</p>
+
+  <p>The pipeline runs in this sequence:</p>
+
+  <ol>
+    <li>Receive acquisition list from gst-orchestrator.</li>
+    <li>For each acquisition: classify as fully creditable, partially creditable (mixed), RITC-eligible, or non-creditable.</li>
+    <li>For partially creditable acquisitions: select the apportionment method (direct attribution or turnover-based) based on acquisition type and available data.</li>
+    <li>For capital acquisitions above the threshold: check the annual adjustment register.</li>
+    <li>Call itc-engine for each computation.</li>
+    <li>Assemble the workpaper: acquisition, classification, creditable percentage, ITC claimed, engine reference, as-at date.</li>
+    <li>Route the workpaper to the practitioner for H3 review.</li>
+  </ol>
+
+  <pre><code>  // gst-orchestrator delegates to itc-apportionment-agent:
+  gst-orchestrator.delegateTo({
+    agent: "itc-apportionment-agent",
+    payload: {
+      acquisitions: acquisitionList,
+      periodStart: "2026-01-01",
+      periodEnd: "2026-03-31",
+      defaultMethod: "turnover-based",
+      turnoverData: {
+        taxable: 850000,
+        gstFree: 120000,
+        inputTaxed: 430000,
+        total: 1400000
+      }
+    }
+  })</code></pre>
+
+  <p>The itc-apportionment-agent processes the list and returns a structured workpaper to the orchestrator. The orchestrator then routes the workpaper to the H3 gate — the practitioner reviews the classification, the method selection, and the creditable percentages before the ITC figures flow to the BAS.</p>
+
+  <pre><code>  // Workpaper excerpt (one acquisition):
+  {
+    "acquisitionId": "ACQ-2026-1102",
+    "description": "Office rent — Q1 2026",
+    "gstInclusivePrice": 33000.00,
+    "method": "turnover-based",
+    "creditablePercentage": 0.6929,
+    "itcEngine": {
+      "ref": "itc-engine-v4.2",
+      "result": { "itc": 2078.57, "noOverride": true },
+      "computedAt": "2026-04-07T09:14:33Z",
+      "asAt": "2026-06-24"
+    },
+    "gate": "H3",
+    "status": "AMBER — awaiting practitioner review"
+  }</code></pre>
+
+  <hr />
+
+  <h3 id="06.7">Worked Examples</h3>
+
+  <h4>Example 1 — Priya: IT Consultant with Home Office</h4>
+
+  <p><em>Assumed-fact illustration. All figures, names, and facts are fictional. Nothing here is tax advice.</em></p>
+
+  <p>Priya runs a technology consulting practice. Her enterprise makes only taxable supplies — consulting services to corporate clients. She also uses 20% of her home office for personal use. She incurs an internet service invoice of $1,100.00 (GST-inclusive) in March 2026.</p>
+
+  <p>She runs:</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --method direct-attribution \
+    --acquisition-id ACQ-2026-0210 \
+    --description "Home internet — March 2026" \
+    --taxable-use-pct 80 \
+    --private-use-pct 20 \
+    --acquisition-price 1100.00 \
+    --gst-inclusive true</code></pre>
+
+  <p>The agent calls the ITC engine:</p>
+
+  <pre><code>  itc-engine.compute({
+    method: "apportioned",
+    gstInclusivePrice: 1100.00,
+    creditablePercentage: 0.80
+  })
+  // returns: { itc: 80.00, gst: 100.00, noOverride: true }</code></pre>
+
+  <p>The engine returns an ITC of $80.00 (1/11th of $1,100.00 × 80%). The workpaper records the private use exclusion of 20% and the gate.</p>
+
+  <p>Gate: GREEN — classification is unambiguous. The practitioner reviews the workpaper at H3 before the ITC flows to the BAS.</p>
+
+  <p><strong>What this illustrates:</strong> Private use is a partial creditable purpose exclusion under s11-15(2) GSTA, not just an income tax matter. The itc-apportionment-agent applies the split automatically once the use percentages are provided. The ITC engine owns the figure — the 80% is the input; the $80.00 is the output.</p>
+
+  <hr />
+
+  <h4>Example 2 — Nathan: Landlord with Residential and Commercial Properties</h4>
+
+  <p><em>Assumed-fact illustration. All figures, names, and facts are fictional. Nothing here is tax advice.</em></p>
+
+  <p>Nathan holds two properties through a registered entity. One is a commercial office leased to a business — a taxable supply (s9-5 GSTA). The other is a residential apartment leased to a tenant — an input-taxed supply (Subdiv 40-B GSTA). In Q1 2026 he incurs a property management fee of $5,500.00 (GST-inclusive) that covers both properties equally.</p>
+
+  <p>Nathan's itc-agent runs the apportionment:</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --method direct-attribution \
+    --acquisition-id ACQ-2026-0554 \
+    --description "Property management — Q1 2026" \
+    --taxable-use-pct 50 \
+    --input-taxed-use-pct 50 \
+    --acquisition-price 5500.00 \
+    --gst-inclusive true</code></pre>
+
+  <pre><code>  itc-engine.compute({
+    method: "apportioned",
+    gstInclusivePrice: 5500.00,
+    creditablePercentage: 0.50
+  })
+  // returns: { itc: 250.00, gst: 500.00, noOverride: true }</code></pre>
+
+  <p>ITC: $250.00 (1/11th of $5,500.00 × 50%). The $250.00 attributable to the residential property is non-creditable — the input-taxed rules under Div 40 GSTA deny both the GST on rent and the ITC on related inputs. The property management fee is not GST-free; it is a taxable supply from the managing agent's perspective. The denial is on Nathan's side — his creditable purpose is only 50%.</p>
+
+  <p>Gate: GREEN — both property classifications are clear. H3 gate applies before the BAS is lodged.</p>
+
+  <p><strong>What this illustrates:</strong> Residential rent is input-taxed under Subdiv 40-B GSTA — it is never GST-free. The input-taxed classification on the rent denies the ITC on inputs related to it, including shared management fees. The agent splits the fee correctly; the engine computes the allowed ITC; the denied portion is recorded in the workpaper.</p>
+
+  <hr />
+
+  <h4>Example 3 — Angela: Financial Institution Making Taxable and Input-Taxed Supplies</h4>
+
+  <p><em>Assumed-fact illustration. All figures, names, and facts are fictional. Nothing here is tax advice.</em></p>
+
+  <p>Angela is the GST compliance manager at a mid-tier regional bank registered for GST. The bank makes both taxable supplies (transaction fees, financial planning services) and input-taxed supplies (interest on loans, deposit products — financial supplies under Subdiv 40-A GSTA). The bank's Q1 2026 turnover: taxable $4,200,000; input-taxed $11,800,000; total $16,000,000.</p>
+
+  <p>The bank incurs a core banking platform licence renewal of $220,000.00 (GST-inclusive) — an overhead used across both business lines. Angela also has a loan processing outsourcing contract of $110,000.00 (GST-inclusive), which the itc-apportionment-agent identifies as RITC-eligible under Div 70 GSTA.</p>
+
+  <p>Step 1 — overhead (turnover-based):</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --method turnover-based \
+    --acquisition-id BANK-2026-0011 \
+    --description "Core banking platform licence — Q1 2026" \
+    --taxable-turnover 4200000 \
+    --gst-free-turnover 0 \
+    --input-taxed-turnover 11800000 \
+    --total-turnover 16000000 \
+    --acquisition-price 220000.00 \
+    --gst-inclusive true
+
+  // Agent derives: creditable % = 4,200,000 / 16,000,000 = 26.25%
+
+  itc-engine.compute({
+    method: "turnover-apportioned",
+    gstInclusivePrice: 220000.00,
+    creditablePercentage: 0.2625
+  })
+  // returns: { itc: 5250.00, gst: 20000.00, noOverride: true }</code></pre>
+
+  <p>Step 2 — loan processing outsourcing (RITC):</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --method ritc \
+    --acquisition-id BANK-2026-0022 \
+    --description "Loan processing outsourcing — Q1 2026" \
+    --acquisition-price 110000.00 \
+    --gst-inclusive true
+
+  itc-engine.compute({
+    method: "ritc",
+    gstInclusivePrice: 110000.00,
+    ritcRate: 0.75,
+    ritcScheduleRef: "RITC Determination 2024-01"
+  })
+  // returns: {
+  //   itc: 7500.00,
+  //   gst: 10000.00,
+  //   ritcRate: 0.75,
+  //   noOverride: true
+  // }</code></pre>
+
+  <p>Total ITC for these two acquisitions: $5,250.00 + $7,500.00 = $12,750.00. Without RITC, the loan processing contract would attract nil ITC (wholly input-taxed). The RITC concession under Div 70 GSTA recovers $7,500.00.</p>
+
+  <p>Gate: AMBER — the turnover ratio and RITC eligibility classification both require H3 practitioner review before the figures flow to the BAS. The bank's GST team signs off on the workpaper.</p>
+
+  <p><strong>What this illustrates:</strong> Financial institutions operating across taxable and input-taxed supply lines face layered apportionment. The turnover-based method handles the overhead split; the RITC regime under Div 70 GSTA provides partial relief on qualifying financial-supply-related acquisitions. The itc-apportionment-agent handles both in the same pipeline, calling the ITC engine separately for each computation. The practitioner's review is not optional — RITC eligibility is a legal classification, not a mechanical calculation.</p>
+
+  <hr />
+
+  <h4>Example 4 — Marcus: Capital Acquisition and Annual Adjustment</h4>
+
+  <p><em>Assumed-fact illustration. All figures, names, and facts are fictional. Nothing here is tax advice.</em></p>
+
+  <p>Marcus runs a professional services firm that also manages a small portfolio of residential investment properties. In July 2024 he purchased a server cluster for $55,000.00 (GST-inclusive). At acquisition, his intended creditable use was 85% — the server was primarily for the professional services business, with 15% for the property administration (input-taxed activity). The ITC claimed at acquisition: 1/11th × $55,000.00 × 85% = $4,250.00.</p>
+
+  <p>By the year ending June 2026, the property portfolio has grown and the server's actual use for property administration has increased to 40%. Actual creditable use: 60%. The divergence is 25 percentage points — actual application has diverged from intended application, so a Division 129 adjustment arises (verify current rules against Division 129 GSTA and ATO guidance).</p>
+
+  <p>The itc-apportionment-agent flags the annual adjustment at the start of the BAS preparation cycle:</p>
+
+  <pre><code>  /run itc-apportionment-agent \
+    --mode annual-adjustment \
+    --acquisition-id CAP-2024-SERVER-01 \
+    --description "Server cluster — acquired July 2024" \
+    --original-creditable-pct 85 \
+    --actual-creditable-pct-this-year 60 \
+    --acquisition-price 55000.00 \
+    --gst-inclusive true \
+    --years-held 2 \
+    --adjustment-period 5</code></pre>
+
+  <pre><code>  itc-engine.computeAnnualAdjustment({
+    method: "capital-adjustment",
+    gstInclusivePrice: 55000.00,
+    originalCreditablePercentage: 0.85,
+    actualCreditablePercentage: 0.60,
+    yearsHeld: 2,
+    adjustmentPeriod: 5
+  })
+  // returns: {
+  //   adjustmentType: "increasing",
+  //   adjustmentAmount: 1250.00,
+  //   working: "5000.00 × (0.85 − 0.60)",
+  //   noOverride: true
+  // }</code></pre>
+
+  <p>An increasing adjustment of $1,250.00 is added to GST payable on Marcus's June 2026 BAS — the full ITC ($5,000) multiplied by the divergence (0.85 − 0.60), per s 129-70 GSTA. The engine records the working in full. The workpaper notes that 3 adjustment periods remain.</p>
+
+  <p>Gate: H3 — practitioner review required before the adjustment flows to the BAS. The annual adjustment involves a legal classification (whether actual application has diverged from intended application under Division 129 GSTA) that the practitioner must verify. Gate fires AMBER.</p>
+
+  <p><strong>What this illustrates:</strong> Capital acquisitions above the value thresholds are subject to per-period use-review obligations under Division 129 GSTA — five adjustment periods for a $55,000 asset (s 129-20). A divergence between actual and intended application triggers a mandatory adjustment — either increasing or decreasing. The itc-apportionment-agent holds the acquisition record and surfaces the adjustment obligation each period. The ITC engine computes the amount; the practitioner confirms the classification and approves the BAS entry.</p>
+
+  <hr />
+
+  <h3 id="06.8">The Apportionment Workpaper in Practice</h3>
+
+  <p>The itc-apportionment-agent produces a workpaper for every apportioned acquisition. The workpaper is the audit trail. An ATO reviewer will go directly to this document in any ITC review. It must be complete, defensible, and tied to an engine computation — not a manual estimate.</p>
+
+  <p>The minimum workpaper fields are:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Field</th>
+        <th>Purpose</th>
+        <th>Required</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Acquisition ID</td>
+        <td>Links to source invoice</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Description</td>
+        <td>Human-readable identification</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>GST-inclusive price</td>
+        <td>Input to engine</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Apportionment method</td>
+        <td>Direct attribution or turnover-based</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Creditable percentage</td>
+        <td>Derived by agent, confirmed by practitioner</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>ITC amount</td>
+        <td>Computed by ITC engine — noOverride: true</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Engine reference and timestamp</td>
+        <td>Audit trail for the computation</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>As-at date</td>
+        <td>Law as applied at this date</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Gate and status</td>
+        <td>H3 AMBER/GREEN before BAS lodgement</td>
+        <td>Yes</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="table-note">Retain workpapers for 5 years from the date of the BAS to which they relate. Verify against ATO record-keeping guidance. As at June 2026.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The apportionment workpaper is where the audit is won or lost. An ATO reviewer who sees a clean workpaper — acquisition, method, creditable percentage, engine reference, practitioner signature — will typically move on. A reviewer who sees a spreadsheet with hand-typed ITC figures and no supporting methodology will dig. The itc-apportionment-agent produces the workpaper automatically. The practitioner's job is to confirm the inputs are correct — the use percentages, the turnover figures, the RITC eligibility — not to recompute the arithmetic.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="06.9">Classification Errors to Avoid</h3>
+
+  <p>The most common apportionment errors follow predictable patterns. The itc-apportionment-agent is configured to detect and flag them, but the practitioner must understand them to review the output intelligently.</p>
+
+  <ul>
+    <li><strong>Claiming full ITC on overheads where input-taxed activity exists.</strong> Any input-taxed revenue in the enterprise requires apportionment of shared overhead costs. No exceptions — s11-15 GSTA is clear.</li>
+    <li><strong>Treating residential rental income as GST-free.</strong> Residential rent is input-taxed under Subdiv 40-B GSTA — never GST-free. The distinction matters because GST-free activity does not reduce the creditable percentage; input-taxed activity does.</li>
+    <li><strong>Using the GST-exclusive price as the apportionment base.</strong> The ITC = 1/11th of the GST-inclusive price × creditable percentage. Using the GST-exclusive price understates the ITC entitlement.</li>
+    <li><strong>Ignoring the annual adjustment obligation for capital acquisitions.</strong> The obligation under Division 129 GSTA runs for the full set of adjustment periods (s 129-20 — up to 10 periods for the largest acquisitions). Missing an adjustment period does not eliminate the obligation — it creates a compliance risk.</li>
+    <li><strong>Applying RITC without verifying schedule eligibility.</strong> RITC is not available on all acquisitions related to financial supplies. The acquisition must fall within the categories listed in the ATO's RITC determination. Verify each acquisition against the current determination (as at June 2026 — verify the determination is still current).</li>
+  </ul>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 07 covers GST and property — new residential premises, commercial property, the going concern exemption under s38-325, and the property-agent that handles classification and going concern checks.</p>
+  </div>
+</section>

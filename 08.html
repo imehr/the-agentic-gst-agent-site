@@ -1,0 +1,560 @@
+<section class="content" id="chapter-08">
+  <h2 class="section-title"><span class="num">08</span> The Margin Scheme</h2>
+  <p class="section-en">When the margin scheme applies, the margin calculation, the GST amount, and the margin-scheme-agent</p>
+  <p class="section-intro">The margin scheme is one of the most misunderstood provisions in the GSTA 1999. Practitioners who know the standard taxable-supply formula — GST equals 1/11th of the GST-inclusive price — reach for it instinctively on property sales. That reflex is wrong. Under the margin scheme, Division 75 GSTA, GST is 1/11 of the margin. Not 1/11th of the sale price. Not 10% of the margin. One-eleventh of the margin — and the margin is the difference between the sale price and the consideration the vendor paid when they acquired the property. Get this wrong and the GST calculation is materially incorrect. The <code>margin-scheme-agent</code> exists to prevent that error. It runs the election workpaper, calls the ITC engine with the correct formula, and routes every margin scheme transaction through the H3 gate before any figure appears in the BAS. By the end of this chapter you will run a margin scheme transaction end to end — election, calculation, workpaper, and buyer ITC consequence — with the engine owning every figure.</p>
+
+  <h3 id="08.1">When the margin scheme is available — Division 75 GSTA</h3>
+  <p>The margin scheme is not a general concession. It is available only where all four conditions under Division 75 GSTA are met.</p>
+
+  <p>First: the supply must be a taxable supply of real property — land and buildings. Real property here means land, a lease of land, or a right to use land. The margin scheme does not extend to goods other than real property, services, or rights that are not interests in land. A sale of a residential flat that qualifies as a taxable supply meets this condition. A sale of plant and equipment does not, even if it happens on the same day as a property settlement.</p>
+
+  <p>Second: the supply must be taxable. GST-free supplies and input-taxed supplies are outside Division 75. A sale of new residential premises under section 40-75 GSTA is taxable — the margin scheme can apply. A sale of existing residential premises leased for residential accommodation is input-taxed under subdivision 40-B GSTA — the margin scheme cannot apply. Existing residential premises trigger the input-taxed classification first; Division 75 never gets asked. Verify the supply type before considering the margin scheme — the classification question is always prior.</p>
+
+  <p>Third: both the vendor and the purchaser must agree to apply the margin scheme. This is the election requirement and it is mutual. The vendor cannot elect unilaterally after receiving the purchase price. The purchaser cannot consent to the election after settlement. The election must be in writing and must be made on or before the making of the supply (s 75-5(1), (1A) GSTA) — settlement for a standard conveyance. Without a written agreement by settlement, the margin scheme is unavailable; the standard formula applies. Best practice is to include the election clause in the contract of sale, agreed before exchange. Verify current ATO requirements on written agreement form before relying on this, as at June 2026.</p>
+
+  <p>Fourth: the vendor's acquisition must not have been ineligible for the margin scheme (s 75-5(2)–(3) GSTA). If the vendor acquired the property through a supply on which GST was worked out without the margin scheme — a prior fully-taxed supply on which an ITC could be claimed — the margin scheme is barred on resale, as it is for certain inheritance, GST-group and joint-venture acquisitions. This is the most common margin scheme failure in practice: a developer who bought through a fully-taxed acquisition and claimed the ITC cannot apply the margin scheme on sale. Partial-ineligible acquisitions trigger an increasing adjustment under s 75-22 GSTA.</p>
+
+  <table>
+    <caption><span class="table__number">Table 8.1</span> Margin scheme availability — supply type check, Division 75 GSTA (as at June 2026, verify against current ATO guidance)</caption>
+    <thead>
+      <tr>
+        <th>Supply type</th>
+        <th>GSTA authority</th>
+        <th>Margin scheme available?</th>
+        <th>Agent routing</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>New residential premises — taxable</td>
+        <td>s 40-65 GSTA</td>
+        <td>Yes — if written election by settlement and acquisition not ineligible</td>
+        <td>margin-scheme-agent → H3 gate</td>
+      </tr>
+      <tr>
+        <td>Commercial property — taxable</td>
+        <td>s 9-5 GSTA</td>
+        <td>Yes — if written election by settlement and acquisition not ineligible</td>
+        <td>margin-scheme-agent → H3 gate</td>
+      </tr>
+      <tr>
+        <td>Vacant land — taxable</td>
+        <td>s 9-5 GSTA</td>
+        <td>Yes — if written election by settlement and acquisition not ineligible</td>
+        <td>margin-scheme-agent → H3 gate</td>
+      </tr>
+      <tr>
+        <td>Existing residential — input-taxed</td>
+        <td>Subdiv 40-B GSTA</td>
+        <td>No — input-taxed supply excluded</td>
+        <td>supply-classifier-agent → RED block</td>
+      </tr>
+      <tr>
+        <td>Going concern — GST-free</td>
+        <td>s 38-325 GSTA</td>
+        <td>No — GST-free supply excluded</td>
+        <td>supply-classifier-agent → RED block</td>
+      </tr>
+      <tr>
+        <td>Land and plant mixed sale</td>
+        <td>s 9-5 GSTA (land component)</td>
+        <td>Land component only — must apportion</td>
+        <td>margin-scheme-agent + itc-engine → H3 gate</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warning">
+    <p><strong>Warning:</strong> the margin scheme does not apply to supplies that are GST-free or input-taxed. If the supply-classifier-agent routes the property transaction to GST-free or input-taxed, Division 75 GSTA cannot be invoked. Never apply the margin scheme without running the supply classification first. Verify supply type against the GSTA 1999 and ATO guidance before relying on any margin scheme calculation.</p>
+  </div>
+
+  <h3 id="08.2">The margin — sale price minus original consideration</h3>
+  <p>Once the supply is confirmed as a taxable supply of real property and the election is in place, the margin is calculated under section 75-10(2) GSTA. The margin is the sale price minus the consideration the vendor paid when they originally acquired the property.</p>
+
+  <p>That phrase — "consideration the vendor paid on acquisition" — is precise. It is not the book value of the property. It is not the depreciated value. It is not the market value at time of sale. It is the amount the vendor actually paid to acquire the property, or the GST-inclusive price if the acquisition was a taxable supply at the time. Where the vendor acquired the property before 1 July 2000 — the GST commencement date — valuation rules under Subdivision 75-B GSTA apply instead. That pre-GST property situation requires an approved valuation and H3 review. Verify current ATO guidance on the valuation rules — as at June 2026, the valuation method for pre-GST acquisitions is set out in Subdivision 75-B and the associated regulations.</p>
+
+  <p>A clean worked example: property sold for $1,100,000. The vendor originally paid $500,000 for the property in 2019, acquiring from an unregistered vendor — no GST was charged on the acquisition, so the acquisition was not ineligible for the margin scheme. Margin is $1,100,000 minus $500,000 equals $600,000. GST is $600,000 ÷ 11 — $54,545.45.</p>
+
+  <p>Compare with what the standard taxable supply formula would have produced: $1,100,000 divided by 11 equals $100,000. That is the wrong figure for a margin scheme sale. The margin scheme produces $54,545.45. The ITC engine owns both formulas and will never confuse them. The LLM never invents either figure.</p>
+
+  <pre><code># The ITC engine margin calculation — Division 75 GSTA
+# NEVER use 1/11th of the sale price for margin scheme GST
+
+itcEngine.marginScheme({
+  salePrice: 1100000,
+  originalConsideration: 500000
+})
+# margin = 1100000 - 500000 = 600000
+# GST    = 600000 / 11     = 54545.45
+# => { margin: 600000, gst: 54545.45, formula: "margin_divided_by_11" }</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> the single most common margin scheme error I see is practitioners computing 1/11th of the sale price and calling it the GST on a margin scheme sale. These are different formulas producing materially different figures on the same transaction. The GSTA is explicit — Division 75 GST is 1/11 of the margin. I enforce this at the engine level. The <code>margin-scheme-agent</code> will not accept a figure that was not produced by the ITC engine's margin scheme method. The LLM classifies. The engine calculates. No exceptions.</p>
+  </div>
+
+  <h3 id="08.3">GST equals 1/11 of the margin — the formula the engine owns</h3>
+  <p>The formula is stated once clearly and then enforced throughout: GST on a margin scheme supply equals 1/11 of the margin, under section 75-10(1) GSTA. Not 1/11th of the sale price. Not 10% of the margin. One-eleventh of the margin.</p>
+
+  <p>The distinction between the standard taxable supply formula and the margin scheme formula matters for three reasons. First, the figures are different — sometimes materially. On a property sold for $1,100,000 with an original consideration of $500,000, the margin scheme produces $54,545.45 in GST, the standard formula produces $100,000. The vendor pays $45,454.55 less GST under the margin scheme in this example. Second, the buyer cannot claim an ITC on the purchase — discussed at section 08.5. Third, the margin scheme formula must be shown in the BAS workpaper with the statutory basis cited. A workpaper that shows "1/11th of sale price" on a margin scheme transaction will not survive review.</p>
+
+  <table>
+    <caption><span class="table__number">Table 8.2</span> Standard taxable supply formula versus margin scheme formula — do not confuse these (as at June 2026)</caption>
+    <thead>
+      <tr>
+        <th>Supply type</th>
+        <th>Formula</th>
+        <th>GSTA authority</th>
+        <th>Example — $1.1m sale, $500k acquisition cost</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Standard taxable supply</td>
+        <td>GST = sale price ÷ 11</td>
+        <td>s 9-5, s 9-70 GSTA</td>
+        <td>$1,100,000 ÷ 11 = $100,000</td>
+      </tr>
+      <tr>
+        <td>Margin scheme supply</td>
+        <td>GST = (sale price − original consideration) ÷ 11</td>
+        <td>Div 75, s 75-10(1) GSTA</td>
+        <td>($1,100,000 − $500,000) ÷ 11 = $54,545.45</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <pre><code># ITC engine formula comparison — the engine never confuses these
+# Standard taxable supply:
+gst_standard = sale_price / 11
+# => 1100000 / 11 = 100000  (WRONG for margin scheme)
+
+# Margin scheme — Division 75 GSTA:
+margin       = sale_price - original_consideration
+gst_margin   = margin / 11
+# => (1100000 - 500000) / 11 = 54545.45  (CORRECT for margin scheme)</code></pre>
+
+  <p>The ITC engine enforces the formula selection from the supply classification. If <code>margin-scheme-agent</code> has flagged the transaction as a margin scheme supply, the engine uses the Division 75 formula — margin ÷ 11. If the transaction is a standard taxable supply, the engine uses the section 9-70 formula — 1/11th of the GST-inclusive price. The engine's formula selector runs before the arithmetic. The agent never overrides the formula.</p>
+
+  <pre><code>itcEngine.computeGST({
+  supplyType: "margin_scheme",     # engine picks correct formula
+  salePrice: 1100000,
+  originalConsideration: 500000
+})
+# formula_selected: "margin_divided_by_11"  [Div 75 GSTA]
+# margin: 600000
+# gst:    54545.45
+# noOverride: true</code></pre>
+
+  <h3 id="08.4">The election requirement — both parties must agree</h3>
+  <p>The margin scheme election is mutual and it is pre-settlement. Section 75-5 GSTA requires both the vendor and the purchaser to agree to the election. Neither party can apply the margin scheme after the fact. If settlement occurs before the election is documented, the margin scheme is unavailable — the standard taxable supply formula applies and the vendor has a larger GST liability than the contract may have anticipated.</p>
+
+  <p>The election must be in writing and must be made on or before the making of the supply (s 75-5(1), (1A) GSTA) — settlement for a standard conveyance. Without a written agreement by settlement, the margin scheme is unavailable; the standard formula applies. Best practice is to include a margin scheme election clause in the contract of sale, agreed before exchange. The exact form of the written agreement — whether it must be in the contract or can be a separate written agreement between the parties before settlement — should be verified against current ATO guidance before relying, as at June 2026. The ATO has published guidance on margin scheme elections and what the written agreement must contain; verify the current position against ATO's margin scheme pages and any applicable GST rulings.</p>
+
+  <p>The <code>margin-scheme-agent</code> tracks the election status. Where a property transaction has been classified as a margin scheme candidate, the agent will not proceed to the ITC engine until it confirms the election flag is set and H3 review has been completed. A transaction without a confirmed election routes to AMBER and blocks at the H3 gate.</p>
+
+  <pre><code>/margin-scheme-agent client=GreenfieldConstruction action=prepare-election
+  property="32 Harbour Road, Pyrmont NSW"
+  vendor="Greenfield Construction Pty Ltd"
+  purchaser="Nathan Kwan"
+  sale_price=1100000
+  original_consideration=500000
+  settlement_date="2026-08-15"</code></pre>
+
+  <pre><code>result = await Task(
+  subagent_type="margin-scheme-agent",
+  description="Draft margin scheme election workpaper — 32 Harbour Road",
+  prompt="Verify the supply is a taxable supply of real property under s 9-5 GSTA. "
+         "Confirm the margin scheme election is agreed by both parties in writing "
+         "before settlement date 2026-08-15. Calculate the margin under s 75-10 GSTA. "
+         "Call the ITC engine with formula=margin_scheme. Draft the election workpaper. "
+         "Route to H3 gate for practitioner review before finalising. "
+         "noOverride applies to all engine figures."
+)</code></pre>
+
+  <div class="callout warning">
+    <p><strong>Warning:</strong> a margin scheme election cannot be applied retrospectively after settlement. If the contract is silent on the margin scheme and settlement occurs, the vendor cannot elect into the margin scheme after the event. The standard taxable supply formula applies and the GST liability is 1/11th of the GST-inclusive sale price, not 1/11 of the margin. The <code>margin-scheme-agent</code> will block any attempt to record a margin scheme calculation without a confirmed pre-settlement election. H3 gate fires before any margin scheme figure enters the BAS. This is a hard gate, not a soft warning.</p>
+  </div>
+
+  <h3 id="08.5">Buyer's ITC position under the margin scheme</h3>
+  <p>The buyer's ITC position under the margin scheme is the consequence practitioners most often under-communicate to their clients. Under s 75-20 GSTA, an acquisition is not a creditable acquisition where the supply was a taxable supply under the margin scheme — a purchaser who acquires a property under the margin scheme cannot claim an input tax credit on the acquisition.</p>
+
+  <p>The reason is structural. The margin scheme is a concessional calculation that reduces the vendor's GST liability — instead of paying 1/11th of the full sale price, the vendor pays only 1/11 of the margin. In exchange, the buyer does not receive a tax invoice that supports an ITC claim. The GST embedded in the purchase price — to the extent it is calculated on the margin, not the full price — is not claimable as an ITC.</p>
+
+  <p>The ITC engine records this position explicitly. Where the acquisition is flagged as a margin scheme acquisition, the ITC engine sets the ITC to $0 and records the reason. The practitioner cannot override this to $54,545.45 or any other figure. The <code>noOverride</code> flag holds.</p>
+
+  <pre><code>itcEngine.acquisitionITC({
+  acquisitionType: "margin_scheme",
+  purchasePrice: 1100000,
+  gstPaidByVendor: 54545.45
+})
+# ITC = 0
+# reason: "margin scheme acquisition — ITC not available to purchaser"
+#         "s 75-20 GSTA — verify against ATO guidance before relying"
+# noOverride: true</code></pre>
+
+  <p>There is one area to verify: where the purchaser acquires commercial property under the margin scheme for a taxable purpose, some practitioners argue that a partial ITC position may arise in limited circumstances. I treat this as an AMBER classification requiring H3 review and a specific ATO ruling check. The default ITC position for a margin scheme acquisition is $0 — any departure from that default requires practitioner sign-off. Verify against current ATO guidance before relying.</p>
+
+  <table>
+    <caption><span class="table__number">Table 8.3</span> Buyer ITC position — standard taxable supply versus margin scheme acquisition (as at June 2026, verify against ATO)</caption>
+    <thead>
+      <tr>
+        <th>Acquisition type</th>
+        <th>GST on purchase</th>
+        <th>Tax invoice available?</th>
+        <th>ITC claimable?</th>
+        <th>ITC engine records</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Standard taxable supply — commercial property</td>
+        <td>1/11th of GST-inclusive price</td>
+        <td>Yes</td>
+        <td>Yes — if creditable purpose</td>
+        <td>ITC = sale price ÷ 11 × creditable fraction</td>
+      </tr>
+      <tr>
+        <td>Margin scheme acquisition — any real property</td>
+        <td>1/11 of vendor's margin (embedded)</td>
+        <td>No — no tax invoice for margin scheme</td>
+        <td>No — generally $0</td>
+        <td>ITC = $0, noOverride, reason coded</td>
+      </tr>
+      <tr>
+        <td>GST-free supply — going concern</td>
+        <td>$0 GST on the supply</td>
+        <td>N/A — no GST</td>
+        <td>N/A — no GST to claim</td>
+        <td>ITC = $0, supply classified GST-free</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <p><strong>My take:</strong> the buyer's $0 ITC position under the margin scheme is the most important disclosure I make to a property purchaser client. If they are buying commercial property for a taxable enterprise and they expect to claim back the GST on the purchase, a margin scheme acquisition changes their cashflow materially. On a $1.1 million margin scheme purchase where the vendor's GST is $54,545.45, the buyer cannot claim any ITC. On an equivalent standard taxable supply, the buyer could claim $100,000. That is not a footnote — it is a $100,000 difference in their tax position. The election must be a commercial decision for both parties, not just a vendor concession.</p>
+  </div>
+
+  <h3 id="08.6">The margin-scheme-agent — election, calculation, and workpaper</h3>
+  <p>The <code>margin-scheme-agent</code> handles the full margin scheme workflow: supply classification confirmation, election workpaper, margin calculation via the ITC engine, buyer ITC recording, and H3 routing. The <code>gst-orchestrator</code> invokes the agent when a property transaction is identified as a potential margin scheme supply. The <code>itc-engine</code> computes every figure. The agent drafts the workpaper around the engine's output.</p>
+
+  <p>The agent's workflow is sequential and gated. Step one: confirm supply type is a taxable supply of real property — cite Division 75 GSTA. Step two: verify the margin scheme election is documented in writing by both parties before the settlement date. Step three: identify the original consideration paid by the vendor on their acquisition of the property — and confirm the vendor's acquisition was not ineligible for the margin scheme (s 75-5(2)–(3) GSTA): a prior fully-taxed supply on which GST was worked out without the margin scheme bars the scheme on resale, as do certain inheritance, GST-group and joint-venture acquisitions; partial-ineligible acquisitions trigger an increasing adjustment under s 75-22. If the acquisition was pre-1 July 2000, flag for valuation-rule review. Step four: call the ITC engine with the margin scheme formula. Step five: record the buyer's ITC position as $0 with reason. Step six: draft the election workpaper. Step seven: route to H3 gate — practitioner review before finalising any figure in the BAS.</p>
+
+  <pre><code># Margin scheme election workpaper — generated by margin-scheme-agent
+# Reviewed and confirmed at H3 gate before BAS entry
+
+{
+  "workpaper_id": "WP-MSG-2026-0032",
+  "transaction": "32 Harbour Road, Pyrmont NSW",
+  "vendor": "Greenfield Construction Pty Ltd",
+  "purchaser": "Nathan Kwan",
+  "settlement_date": "2026-08-15",
+  "supply_classification": {
+    "type": "taxable_supply_real_property",
+    "authority": "s 9-5 GSTA, Division 75 GSTA",
+    "agent": "supply-classifier-agent@2.4"
+  },
+  "election": {
+    "agreed_by_vendor": true,
+    "agreed_by_purchaser": true,
+    "form": "clause_14_contract_of_sale",
+    "pre_settlement": true,
+    "verified_in_writing": true
+  },
+  "acquisition_history": {
+    "eligible_for_margin_scheme": true,
+    "authority": "s 75-5(2)-(3) GSTA"
+  },
+  "margin_calculation": {
+    "sale_price": 1100000,
+    "original_consideration": 500000,
+    "margin": 600000,
+    "gst": 54545.45,
+    "formula": "margin_divided_by_11",
+    "authority": "s 75-10(1) GSTA",
+    "engine": "itc-engine@4.1",
+    "as_at": "2026-06-24",
+    "noOverride": true
+  },
+  "buyer_itc": {
+    "itc": 0,
+    "reason": "margin_scheme_acquisition",
+    "authority": "s 75-20 GSTA",
+    "noOverride": true
+  },
+  "gate": "H3",
+  "status": "AMBER — awaiting practitioner review"
+}</code></pre>
+
+  <p>The workpaper is always AMBER on creation. The practitioner reviews: the supply classification, the election documentation, the original consideration amount, the margin calculation, and the buyer ITC recording. Only after the practitioner approves does the status change to GREEN and the figure flow into the BAS workpaper. The ITC engine's figures never change. Only the status changes.</p>
+
+  <pre><code># H3 gate — practitioner review and sign-off
+margin_scheme_agent.reviewGate({
+  workpaperId: "WP-MSG-2026-0032",
+  reviewedBy: "practitioner@greenfieldconstruction.com.au",
+  reviewDate: "2026-07-01",
+  findings: "Election confirmed in contract clause 14. Original consideration "
+            "verified from 2019 settlement statement ($500,000). Margin "
+            "calculation correct. Buyer ITC $0 confirmed. Ready for BAS.",
+  status: "GREEN"
+})
+# gate_cleared: true
+# BAS_entry_authorised: true</code></pre>
+
+  <hr />
+
+  <h3 id="08.7">Worked examples</h3>
+
+  <h4>Example 1 — Robert: residential developer, new dwellings, margin scheme election</h4>
+  <p><em>Assumed-fact illustration. All facts are hypothetical. This is not tax advice.</em></p>
+
+  <p>Robert runs a small residential development business — Harbour Homes Pty Ltd. He acquired a block of land in 2021 for $420,000 from an unregistered vendor — no GST was charged on the acquisition, so no ITC was claimed and the acquisition was not ineligible for the margin scheme. He developed six townhouses on the land and is now selling one townhouse for $880,000. The purchaser, Sasha Lin, is a private buyer acquiring for residential occupation. Sasha will not use the property in an enterprise. Both Robert and Sasha agree to apply the margin scheme; the election clause is in the contract executed before exchange.</p>
+
+  <p>The <code>gst-orchestrator</code> identifies the sale as a new residential premises taxable supply under section 40-65 GSTA and routes to <code>margin-scheme-agent</code>.</p>
+
+  <pre><code>/margin-scheme-agent client=HarbourHomes action=calculate-margin
+  property="Unit 3, 18 Camelia Street, Mosman NSW"
+  sale_price=880000
+  original_consideration=70000
+  # original_consideration = 1/6 of land cost ($420,000 / 6 = $70,000)
+  election_confirmed=true
+  settlement_date="2026-09-01"</code></pre>
+
+  <p>The <code>margin-scheme-agent</code> calls the ITC engine:</p>
+
+  <pre><code>itcEngine.marginScheme({
+  salePrice: 880000,
+  originalConsideration: 70000
+})
+# margin = 880000 - 70000 = 810000
+# GST    = 810000 / 11    = 73636.36
+# => { margin: 810000, gst: 73636.36, formula: "margin_divided_by_11",
+#      authority: "s 75-10(1) GSTA", noOverride: true }</code></pre>
+
+  <p>Compare with what the standard formula would have produced: $880,000 divided by 11 equals $80,000. The margin scheme produces $73,636.36 — lower than the standard 1/11th-of-price result, which is the scheme's purpose: the vendor remits GST only on the value added since acquisition, not on the full price. The election workpaper is drafted, routed to H3, and the practitioner confirms the allocation of land cost per lot is documented in the development accounting records.</p>
+
+  <p>Sasha's ITC position: the ITC engine records ITC = $0. Sasha is a private buyer acquiring for residential occupation — no creditable purpose in any case. The margin scheme ITC bar and the private-use bar both apply. The workpaper records both.</p>
+
+  <p><strong>What this illustrates:</strong> the margin scheme formula (margin ÷ 11) produces a lower GST figure than the standard 1/11th-of-price formula wherever the margin is smaller than the sale price — which is the scheme's concessional purpose. The election workpaper must document the original consideration allocation — particularly where land is subdivided across multiple lots. The H3 gate verifies the lot allocation methodology before the figure enters the BAS.</p>
+
+  <hr />
+
+  <h4>Example 2 — Sasha: commercial property vendor, margin scheme versus standard supply</h4>
+  <p><em>Assumed-fact illustration. All facts are hypothetical. This is not tax advice.</em></p>
+
+  <p>Sasha owns a small commercial warehouse in Dandenong, Victoria. She acquired it in 2018 for $650,000 under the margin scheme from the previous vendor — no ITC was available or claimed on the acquisition, so the acquisition was not ineligible for the margin scheme. She is now selling it to Nathan's logistics business, Metro Freight Pty Ltd, for $1,320,000. Nathan is registered for GST and acquires the property entirely for a taxable purpose. Both Sasha and Nathan agree to the margin scheme election in writing before exchange.</p>
+
+  <p>The <code>gst-orchestrator</code> classifies the supply as a taxable supply of commercial real property under section 9-5 GSTA and routes to <code>margin-scheme-agent</code>.</p>
+
+  <pre><code>itcEngine.marginScheme({
+  salePrice: 1320000,
+  originalConsideration: 650000
+})
+# margin = 1320000 - 650000 = 670000
+# GST    = 670000 / 11    = 60909.09
+# formula: "margin_divided_by_11" [s 75-10(1) GSTA]
+# noOverride: true</code></pre>
+
+  <p>Standard taxable supply comparison: $1,320,000 divided by 11 equals $120,000. The margin scheme produces $60,909.09 — $59,090.91 less for Sasha. Nathan's ITC position under the margin scheme:</p>
+
+  <pre><code>itcEngine.acquisitionITC({
+  acquisitionType: "margin_scheme",
+  purchasePrice: 1320000,
+  gstPaidByVendor: 60909.09
+})
+# ITC = 0
+# reason: "margin_scheme_acquisition — ITC not available to purchaser"
+# authority: "s 75-20 GSTA"
+# noOverride: true</code></pre>
+
+  <p>Nathan cannot claim $60,909.09 as an ITC. Had the sale been a standard taxable supply, Nathan could have claimed $120,000 as an ITC on a fully creditable commercial acquisition. The <code>margin-scheme-agent</code> flags this disparity in the election workpaper. The H3 gate fires. The practitioner confirms that Sasha and Nathan have both agreed to the election with full awareness of the ITC consequence for the buyer — and that the commercial terms reflect the respective GST positions of both parties.</p>
+
+  <p><strong>What this illustrates:</strong> the margin scheme benefit flows to the vendor, not the buyer. Where the buyer is a GST-registered enterprise with full creditable purpose, the margin scheme election may not serve the buyer's interests — it eliminates their ITC entitlement. The H3 gate exists to surface this commercial consequence before both parties are bound. The practitioner must advise on it; the agent documents it.</p>
+
+  <hr />
+
+  <h4>Example 3 — Angela: buyer attempts to claim ITC on a margin scheme acquisition</h4>
+  <p><em>Assumed-fact illustration. All facts are hypothetical. This is not tax advice.</em></p>
+
+  <p>Angela runs Coastal Health Services Pty Ltd, a registered enterprise. The business acquires a commercial premises for $990,000 under a margin scheme election. The vendor's margin was $400,000 and the GST was $36,363.64. Angela's bookkeeper — having seen the standard taxable supply formula applied elsewhere — codes the acquisition in the accounts and claims a $90,000 ITC ($990,000 ÷ 11) on the next BAS.</p>
+
+  <p>The <code>gst-orchestrator</code> pulls the acquisition into the BAS reconciliation workflow. The <code>itc-engine</code> cross-references the acquisition against the property settlement records and identifies the margin scheme flag on the transaction.</p>
+
+  <pre><code>itcEngine.validateITCClaim({
+  acquisitionId: "ACQ-2026-0147",
+  claimedITC: 90000,
+  acquisitionType: "margin_scheme",
+  purchasePrice: 990000
+})
+# ERROR: ITC_OVERSTATEMENT
+# claimed:    90000
+# allowable:  0
+# reason:     "margin_scheme_acquisition — ITC not available"
+#             "s 75-20 GSTA"
+# overstatement: 90000
+# action:     "BLOCK — route to H3 for practitioner review and BAS correction"
+# noOverride: true</code></pre>
+
+  <p>The engine fires an <code>ITC_OVERSTATEMENT</code> flag. The claimed ITC of $90,000 is blocked. The BAS cannot be lodged with this figure. The <code>margin-scheme-agent</code> drafts a correction workpaper showing the margin scheme acquisition, the $0 ITC entitlement, and the required BAS amendment. The H3 gate fires for practitioner review of the correction before submission.</p>
+
+  <p>Angela's practitioner reviews the correction, confirms the margin scheme election was agreed in the contract, confirms the ITC is $0 under Division 75 GSTA, and approves the BAS with the correct figure. The practitioner also considers whether a voluntary disclosure is warranted given the BAS was prepared with the incorrect figure — a question the practitioner resolves, not the agent.</p>
+
+  <p><strong>What this illustrates:</strong> the ITC engine's validation step is the last line of defence before a materially incorrect ITC claim reaches the BAS. The standard 1/11th formula and the margin scheme formula produce different figures, and the margin scheme formula produces $0 ITC for the buyer — the engine enforces this regardless of what the bookkeeper entered. The H3 gate and the correction workpaper give the practitioner a documented path to fix the error before lodgement, not after.</p>
+
+  <hr />
+
+  <h4>Example 4 — Nathan: pre-GST acquisition and the valuation rule</h4>
+  <p><em>Assumed-fact illustration. All facts are hypothetical. This is not tax advice.</em></p>
+
+  <p>Nathan's family trust holds a parcel of rural land acquired in 1995 — five years before the GST commencement date of 1 July 2000. The trust is selling the land for $2,800,000 to a registered developer, Angela Wick, for a residential subdivision project. Both parties agree to the margin scheme election in writing before exchange. The supply is a taxable supply of real property — the trust is registered for GST and is selling in the course of an enterprise.</p>
+
+  <p>The <code>margin-scheme-agent</code> identifies the pre-GST acquisition flag immediately:</p>
+
+  <pre><code>/margin-scheme-agent client=NathanFamilyTrust action=calculate-margin
+  property="Lot 7 Millstream Road, Stanthorpe QLD"
+  sale_price=2800000
+  acquisition_date="1995-03-15"
+  # pre-GST acquisition — valuation rules apply under Subdiv 75-B GSTA
+  election_confirmed=true</code></pre>
+
+  <pre><code>result = await Task(
+  subagent_type="margin-scheme-agent",
+  description="Margin scheme calculation — pre-GST land acquisition",
+  prompt="The acquisition date is 1995-03-15 — before GST commencement 1 July 2000. "
+         "The standard original-consideration rule under s 75-10 GSTA cannot apply. "
+         "Subdivision 75-B GSTA valuation rules apply. "
+         "Flag for H3 review — an approved valuation is required before the "
+         "margin calculation can proceed. Do NOT compute a margin figure without "
+         "a confirmed valuation. Route to AMBER and hold at H3 gate. "
+         "noOverride holds on all figures once valuation is confirmed."
+)</code></pre>
+
+  <p>The <code>margin-scheme-agent</code> halts at the pre-GST flag. No margin calculation is attempted without the approved valuation. The H3 gate fires. The practitioner must obtain a valuation of the property as at the relevant valuation date under s 75-10(3) GSTA — verify the exact valuation date rules against current ATO guidance before relying, as at June 2026. Once the valuation is obtained and confirmed at H3, the ITC engine uses the valuation amount as the "original consideration" proxy and computes the margin:</p>
+
+  <pre><code># After H3 review — valuation confirmed at $1,200,000 (Subdiv 75-B GSTA)
+itcEngine.marginScheme({
+  salePrice: 2800000,
+  originalConsideration: 1200000,  # approved valuation — pre-GST rule
+  valuationRule: "Subdivision_75-B_GSTA",
+  valuationDate: "2000-07-01",     # verify exact date against ATO
+  valuationRef: "VAL-2026-QLD-0088"
+})
+# margin = 2800000 - 1200000 = 1600000
+# GST    = 1600000 / 11    = 145454.55
+# formula: "margin_divided_by_11" [s 75-10(1) GSTA]
+# noOverride: true</code></pre>
+
+  <p>Angela's ITC position as buyer: $0, under Division 75 GSTA. The workpaper records the valuation reference, the Subdivision 75-B authority, the margin, the GST, and the buyer ITC position. Practitioner review at H3 confirms all elements before BAS entry.</p>
+
+  <p><strong>What this illustrates:</strong> pre-GST property acquisitions require a valuation under Subdivision 75-B GSTA — the simple sale-price-minus-original-consideration rule does not apply. The <code>margin-scheme-agent</code> detects the acquisition date and blocks the calculation until the valuation is confirmed at H3. This is not a detail the agent resolves — it is a practitioner decision that requires an approved valuation. The engine waits. The workpaper holds at AMBER. The gate is the safeguard.</p>
+
+  <hr />
+
+  <h3 id="08.8">The election workpaper — what it must contain</h3>
+  <p>Every margin scheme transaction generates an election workpaper. The workpaper is the practitioner's evidence that Division 75 GSTA was correctly applied. An ATO review of a margin scheme supply will examine this workpaper first. If the workpaper is incomplete or missing, the margin scheme election may be disallowed and the standard taxable supply formula applied — producing a higher GST liability and potentially penalties.</p>
+
+  <p>The <code>margin-scheme-agent</code> drafts the workpaper from the ITC engine's output and the election confirmation. The practitioner reviews and approves at H3. Once approved, the workpaper is locked — <code>noOverride</code> applies. No figure in the workpaper can be changed without a new H3 review cycle.</p>
+
+  <table>
+    <caption><span class="table__number">Table 8.4</span> Required workpaper elements — margin scheme election under Division 75 GSTA (as at June 2026, verify against ATO audit guide)</caption>
+    <thead>
+      <tr>
+        <th>Element</th>
+        <th>Content required</th>
+        <th>Source</th>
+        <th>Agent confirms</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Supply classification</td>
+        <td>Taxable supply of real property — cite GSTA section</td>
+        <td>supply-classifier-agent output</td>
+        <td>Yes — before election step</td>
+      </tr>
+      <tr>
+        <td>Election documentation</td>
+        <td>Written agreement, both parties, pre-settlement</td>
+        <td>Contract clause or separate agreement</td>
+        <td>Yes — election flag must be set</td>
+      </tr>
+      <tr>
+        <td>Original consideration</td>
+        <td>Amount vendor paid on acquisition, or approved valuation for pre-GST</td>
+        <td>Settlement statement, or valuation report</td>
+        <td>Yes — source document referenced</td>
+      </tr>
+      <tr>
+        <td>Margin calculation</td>
+        <td>Sale price minus original consideration</td>
+        <td>ITC engine — formula: margin ÷ 11</td>
+        <td>Yes — engine output, noOverride</td>
+      </tr>
+      <tr>
+        <td>GST figure</td>
+        <td>1/11 of margin — cite s 75-10(1) GSTA</td>
+        <td>ITC engine</td>
+        <td>Yes — engine output, noOverride</td>
+      </tr>
+      <tr>
+        <td>Buyer ITC position</td>
+        <td>$0 — s 75-20 GSTA — noOverride</td>
+        <td>ITC engine — acquisitionITC call</td>
+        <td>Yes — recorded in workpaper</td>
+      </tr>
+      <tr>
+        <td>H3 gate sign-off</td>
+        <td>Practitioner name, date, findings</td>
+        <td>Practitioner review</td>
+        <td>Yes — gate must clear before BAS</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout">
+    <p><strong>My take:</strong> the workpaper is not a formality. It is the ATO's first stop in a margin scheme audit. I have seen margin scheme elections disallowed because the practitioner could not produce written evidence that both parties agreed before settlement. A clause in the contract is the cleanest evidence. A separate written agreement executed at the same time as the contract is the next best. An email exchange after exchange of contracts is risky. The <code>margin-scheme-agent</code> will not clear the H3 gate without the election confirmation — this is the enforcement mechanism for the mutual agreement requirement, automated at the workflow level.</p>
+  </div>
+
+  <h3 id="08.9">Common errors and the agent's guard rails</h3>
+  <p>The five most common margin scheme errors that the <code>margin-scheme-agent</code> and the ITC engine are built to prevent:</p>
+
+  <p><strong>Error 1 — applying 1/11th of the sale price instead of 1/11 of the margin.</strong> The engine's formula selector catches this at the calculation step. If the formula passed is not <code>margin_scheme</code>, the engine rejects the call with an error code and routes to AMBER. The practitioner must confirm the correct formula before the engine proceeds.</p>
+
+  <p><strong>Error 2 — electing after settlement.</strong> The <code>margin-scheme-agent</code> compares the election date against the settlement date. If the election is post-settlement, the agent fires a <code>LATE_ELECTION</code> flag, blocks the margin calculation, and routes to H3 with a note that the election may be invalid. The practitioner must assess the position — the agent does not apply the margin scheme on an invalid election.</p>
+
+  <p><strong>Error 3 — buyer claiming an ITC on a margin scheme acquisition.</strong> The ITC engine's validation step cross-references every ITC claim against the acquisition type. A margin scheme acquisition ITC claim is blocked at the engine level with an <code>ITC_OVERSTATEMENT</code> flag, as shown in Example 3.</p>
+
+  <p><strong>Error 4 — applying the margin scheme to an input-taxed or GST-free supply.</strong> The supply-classifier-agent runs before the margin-scheme-agent. If the supply is input-taxed or GST-free, Division 75 GSTA is unavailable. The <code>gst-orchestrator</code> never routes input-taxed or GST-free property sales to <code>margin-scheme-agent</code>.</p>
+
+  <p><strong>Error 5 — using purchase price rather than original consideration as the deduction.</strong> The margin is sale price minus the consideration the vendor paid on their acquisition — not the market value of the property at any other date, not the book value, not the vendor's cost of improvements. Where improvements have been made, verify whether the capital works are included in the original consideration under the GSTA — this is an H3 question. The agent records the original consideration source document and flags any discrepancy for practitioner review.</p>
+
+  <pre><code># Agent guard rail — formula selector enforcement
+margin_scheme_agent.validateCalculation({
+  formula: "standard_taxable",   # wrong formula for margin scheme supply
+  salePrice: 1100000
+})
+# ERROR: FORMULA_MISMATCH
+# supply_type: "margin_scheme"
+# formula_submitted: "standard_taxable"
+# required: "margin_divided_by_11"  [s 75-10(1) GSTA]
+# action: "BLOCK — resubmit with correct formula"</code></pre>
+
+  <pre><code># Agent guard rail — late election detection
+margin_scheme_agent.validateElection({
+  electionDate: "2026-09-02",
+  settlementDate: "2026-09-01"
+})
+# ERROR: LATE_ELECTION
+# election_date:    2026-09-02
+# settlement_date:  2026-09-01
+# gap:              +1 day (election post-settlement)
+# action:           "BLOCK — route H3 — election may be invalid under s 75-5 GSTA"
+# noOverride:       true</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> every margin scheme error I have listed is one I have encountered in practice, not in a textbook. The formula error is the most common — it appears in BAS software that defaults to the 1/11th formula and the user does not know to select the margin scheme mode. The late election error appears when a vendor decides mid-settlement that they want the margin scheme but never put it in the contract. The ITC error appears when a bookkeeper who has never encountered the margin scheme before applies the standard formula to code the acquisition. The <code>margin-scheme-agent</code> catches all five. The H3 gate is the backstop. The ITC engine is the enforcer.</p>
+  </div>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 09 covers cross-border digital services — how section 84-5 GSTA applies to non-resident suppliers of digital services to Australian consumers, the low-value imported goods regime, the B2B reverse charge, and how the <code>cross-border-agent</code> classifies supplies and flags registration obligations for offshore platforms and Australian business buyers.</p>
+  </div>
+</section>

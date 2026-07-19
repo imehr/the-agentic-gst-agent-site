@@ -1,0 +1,567 @@
+<section class="content" id="chapter-03">
+  <h2 class="section-title"><span class="num">03</span> Taxable Supplies and Standard ITC Claims</h2>
+  <p class="section-en">s9-5 taxable supply conditions, creditable acquisitions, the 1/11th rule, and the ITC engine's calculation</p>
+  <p class="section-intro">The majority of GST compliance work happens at the standard tier: a taxable supply goes out, an acquisition comes in, the ITC engine computes the figures, and a tax invoice lands in the records. Practitioners who know this tier cold can classify and claim without hesitation and can spot the deviations that need escalation. This chapter dissects the five statutory conditions under s9-5 of the A New Tax System (Goods and Services Tax) Act 1999 (GSTA 1999), the 1/11th formula for computing GST and ITCs, the creditable acquisition test under s11-5 GSTA, and the tax invoice requirements that gate most ITC claims. All figures in this chapter are produced by the ITC engine — never by the LLM.</p>
+
+  <h3 id="03.1">s9-5 — the five conditions for a taxable supply</h3>
+  <p>Section 9-5 of the GSTA 1999 sets out the five conditions that must <em>all</em> be satisfied before a supply is taxable. Satisfy four out of five and the supply is not taxable under that section — it may be GST-free, input-taxed, or out of scope entirely. The supply-classifier-agent tests each condition in sequence and returns GREEN only when all five are confirmed.</p>
+
+  <table>
+    <caption><span class="table__number">Table 3.1</span> The five conditions for a taxable supply — s9-5 GSTA 1999 (as at June 2026 — verify)</caption>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Condition</th>
+        <th>Statutory element</th>
+        <th>Common failure mode</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>There is a supply</td>
+        <td>s9-10 GSTA — supply includes provision of goods, services, real property, rights, obligations to do or refrain from doing something</td>
+        <td>Voluntary payments, gifts, or intra-group transfers may not constitute a supply</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>The supply is made for consideration</td>
+        <td>s9-15 GSTA — consideration includes monetary and non-monetary payments, acts, and forbearances in connection with the supply</td>
+        <td>No consideration (e.g. a gift) means no taxable supply; barter arrangements require valuation</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>The supply is connected with Australia</td>
+        <td>s9-25 GSTA — goods supplied in Australia, goods imported into Australia (until customs clearance), services where the supplier or the supply is connected with Australia</td>
+        <td>Cross-border services may not satisfy this condition; exports are GST-free under Div 38-E, not absent from s9-5</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>The supply is made by a registered entity</td>
+        <td>s23-5 GSTA — must be registered, not merely liable to register; an entity that should have registered but has not is non-compliant, not exempt</td>
+        <td>Supplying while unregistered is a compliance failure; GST is still technically owing once turnover threshold is exceeded</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>The supply is made in the course or furtherance of an enterprise</td>
+        <td>s9-20 GSTA — enterprise means an activity or series of activities done on a regular or continuous basis in the form of a business or in the form of an adventure or concern in the nature of trade</td>
+        <td>Private or domestic activities are not an enterprise; a one-off garage sale will generally not satisfy this condition</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The supply-classifier-agent evaluates each condition against the transaction facts, assigns a confidence level, and returns a structured envelope. A GREEN classification means all five conditions are met and the supply is taxable (subject to any specific exemption under Div 38 or Div 40). An AMBER classification means at least one condition is uncertain — a practitioner reviews before the supply is coded.</p>
+
+  <pre><code># supply-classifier-agent — five-condition evaluation
+supply-classifier-agent classify \
+  --supply-type "provision of services" \
+  --consideration "$4,400 (GST-inclusive)" \
+  --supplier-registration "confirmed" \
+  --connected-with-australia "yes" \
+  --enterprise-activity "ongoing IT consulting practice"</code></pre>
+
+  <pre><code>{
+  "agent": "supply-classifier-agent",
+  "conditions_evaluated": {
+    "supply": { "satisfied": true, "basis": "s9-10 GSTA — provision of services" },
+    "consideration": { "satisfied": true, "amount_inclusive": 4400 },
+    "connected_with_australia": { "satisfied": true, "basis": "s9-25(1)(b)" },
+    "registered_entity": { "satisfied": true, "abn_confirmed": true },
+    "enterprise": { "satisfied": true, "basis": "regular and continuous IT consulting activity" }
+  },
+  "classification": "TAXABLE",
+  "confidence": "GREEN",
+  "gsta_reference": "s9-5 GSTA 1999",
+  "as_at": "2026-06-24",
+  "note": "Verify classification against GSTA 1999 and current ATO guidance before relying"
+}</code></pre>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> Condition 4 — the registration requirement — is where the most expensive errors happen. An entity that exceeds the $75,000 annual turnover threshold and does not register is still making taxable supplies under the GSTA. The ATO's position is that GST is owing from the date registration was required, not the date the entity eventually registers. Running classification against an unregistered supplier is a red flag the supply-classifier-agent should surface immediately.</p>
+  </div>
+
+  <p>The five conditions also interact with the supply-type hierarchy. A supply that satisfies all five conditions is taxable — <em>unless</em> it falls within a specific carve-out. Division 38 (GST-free) and Division 40 (input-taxed) take a taxable supply and re-classify it. The supply-classifier-agent applies this hierarchy: test s9-5 first, then test Div 38, then test Div 40. If the supply is carved out, the classification changes and the ITC treatment changes with it.</p>
+
+  <h3 id="03.2">GST = 1/11th of the GST-inclusive price — the correct formula</h3>
+  <p>The single most common workpaper error in GST practice is computing GST by multiplying the GST-inclusive price by 10%. That formula is wrong. The correct approach: if you have the GST-inclusive price, divide by 11. The reason is algebraic. If the GST-exclusive price is P, then the GST-inclusive price is P + (10% × P) = 1.1P. Dividing 1.1P by 11 gives P/10, which is the GST. Dividing 1.1P by 10% gives 11P, which is the total multiplied by 10 — the classic workpaper error.</p>
+
+  <table>
+    <caption><span class="table__number">Table 3.2</span> The 1/11th formula versus the 10%-of-inclusive error</caption>
+    <thead>
+      <tr>
+        <th>Known figure</th>
+        <th>Formula</th>
+        <th>Example</th>
+        <th>Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>GST-inclusive price</td>
+        <td>GST = price ÷ 11 (correct)</td>
+        <td>$1,100 ÷ 11</td>
+        <td>$100 GST</td>
+      </tr>
+      <tr>
+        <td>GST-inclusive price</td>
+        <td>GST = price × 10% (WRONG)</td>
+        <td>$1,100 × 10%</td>
+        <td>$110 — OVERSTATED</td>
+      </tr>
+      <tr>
+        <td>GST-exclusive price</td>
+        <td>GST = price × 10% (adding GST to a GST-exclusive figure)</td>
+        <td>$1,000 × 10%</td>
+        <td>$100 GST — correct for this direction</td>
+      </tr>
+      <tr>
+        <td>GST-inclusive price</td>
+        <td>GST-exclusive = price × (10/11) — derive the exclusive base</td>
+        <td>$1,100 × (10/11)</td>
+        <td>$1,000 GST-exclusive</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The critical distinction: when you know the GST-inclusive price (which is what appears on a tax invoice), you extract the GST by dividing by 11. When you know the GST-exclusive price (which is what your accounting system typically records as revenue before GST), you calculate the GST to add by multiplying by 10%. Mixing up which figure you hold is where the error occurs.</p>
+
+  <pre><code># ITC engine — extracting GST from a GST-inclusive tax invoice
+itc-engine compute \
+  --invoice-amount-inclusive 1100 \
+  --supply-type "TAXABLE" \
+  --creditable-purpose 1.0</code></pre>
+
+  <pre><code>{
+  "engine": "itc-engine",
+  "inputs": {
+    "invoice_amount_inclusive": 1100,
+    "creditable_purpose": 1.0
+  },
+  "computation": {
+    "formula": "ITC = 1100 ÷ 11",
+    "gst_component": 100,
+    "gst_exclusive_base": 1000
+  },
+  "itc_claimable": 100,
+  "gsta_reference": "s11-20 GSTA 1999 — amount of input tax credit",
+  "as_at": "2026-06-24",
+  "note": "Figure produced by ITC engine. Verify against GSTA 1999 and current ATO guidance."
+}</code></pre>
+
+  <div class="callout warning">
+    <p><strong>Formula discipline:</strong> The ITC engine enforces the 1/11th formula for every extraction from a GST-inclusive price. If your workpaper shows a different figure and you cannot reconcile it to price ÷ 11, the workpaper has an error. Stop, identify which number was treated as the base, and recompute. The ITC engine owns the figure.</p>
+  </div>
+
+  <h3 id="03.3">Creditable acquisitions — s11-5 GSTA</h3>
+  <p>A creditable acquisition is the supply-side mirror of a taxable supply. Section 11-5 of the GSTA 1999 sets out the four requirements for an acquisition to be creditable. All four must be satisfied for the full ITC to be claimable. Partial satisfaction gives a reduced ITC, computed by the engine based on the creditable purpose percentage.</p>
+
+  <table>
+    <caption><span class="table__number">Table 3.3</span> Creditable acquisition requirements — s11-5 GSTA 1999 (as at June 2026 — verify)</caption>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Requirement</th>
+        <th>Key point</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>The acquisition is made for a creditable purpose</td>
+        <td>s11-15 GSTA — creditable purpose means acquisition for the purpose of making taxable supplies or GST-free supplies. Input-taxed supplies and private/domestic use are excluded from creditable purpose.</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>The entity making the acquisition is registered for GST</td>
+        <td>Same registration requirement as for making taxable supplies — s23-5 GSTA. An unregistered entity cannot claim ITCs regardless of the nature of the acquisition.</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>The acquisition is not of a private or domestic nature</td>
+        <td>Mixed-use acquisitions (partly private, partly business) require apportionment — s11-30 GSTA. Chapter 06 covers apportionment methods.</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>The acquisition is not for the purpose of making input-taxed supplies</td>
+        <td>Acquisitions related to making input-taxed supplies (financial supplies, residential rent) cannot be claimed as ITCs — s11-15(2). This is the key denial rule for input-taxed supply makers.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The creditable purpose test is the threshold question for every ITC claim. The itc-agent evaluates the acquisition against this test before passing it to the ITC engine for computation. If creditable purpose is uncertain — for example, a vehicle used partly for business and partly personally — the itc-agent flags the acquisition as AMBER and routes it to the apportionment path in Chapter 06.</p>
+
+  <pre><code># itc-agent — creditable acquisition evaluation
+itc-agent evaluate-acquisition \
+  --description "Office furniture for consulting practice" \
+  --invoice-amount-inclusive 5500 \
+  --entity-registration "confirmed" \
+  --purpose "business use only — consulting revenue (taxable supply)" \
+  --private-use 0</code></pre>
+
+  <pre><code>{
+  "agent": "itc-agent",
+  "acquisition_type": "CREDITABLE",
+  "creditable_purpose": 1.0,
+  "confidence": "GREEN",
+  "routing": "itc-engine",
+  "gsta_reference": "s11-5 GSTA 1999",
+  "note": "Full creditable purpose — no apportionment required. ITC engine will compute."
+}</code></pre>
+
+  <h3 id="03.4">Tax invoice requirement</h3>
+  <p>Claiming an ITC requires a valid tax invoice for any acquisition where the total consideration exceeds $82.50 including GST (verify current threshold against ATO guidance — as at June 2026). Below this threshold, a simpler document may suffice, but for all practical BAS work, assume a valid tax invoice is required for any material purchase. The itc-agent will flag a missing tax invoice as a RED gate: the ITC cannot be claimed until a compliant document is obtained or the ATO concession for lost invoices is applied.</p>
+
+  <p>A tax invoice must contain specified information under s29-70 GSTA 1999 and the A New Tax System (Goods and Services Tax) Regulations 2019. The key fields a practitioner needs to verify:</p>
+
+  <pre><code># Tax invoice validation — required fields (s29-70 GSTA 1999 + Regulations)
+# Verify against current ATO guidance — as at June 2026
+
+required_fields = {
+  "document_heading": "Tax Invoice",          # must say "tax invoice"
+  "supplier_name": "required",
+  "supplier_abn": "required",
+  "date_issued": "required",
+  "gst_amount": "required or statement that amount includes GST",
+  "description_of_supply": "required — sufficient to identify the goods/services",
+  "buyer_identity": "required if total consideration ≥ $1,000 (incl GST)",
+  "total_price": "required"
+}</code></pre>
+
+  <p>For acquisitions where the total consideration is $1,000 or more (including GST), the tax invoice must also identify the recipient (or the recipient's ABN). Below this threshold, a document addressed generically (e.g. "To the Bearer") is acceptable. These thresholds have changed over time — always verify against the ATO's current public rulings and administrative guidance, not training data.</p>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The practical question is not "do I have a tax invoice?" but "does the document I have satisfy s29-70?" Many businesses treat supplier receipts, statements, and delivery dockets as tax invoices. The itc-agent should be configured to validate the document fields before asserting that the ITC is claimable. A document that lacks an ABN, lacks "tax invoice" in the heading, or does not identify the supply is not a valid tax invoice — the ITC is blocked until a compliant replacement is obtained.</p>
+  </div>
+
+  <pre><code># itc-agent — tax invoice validation gate
+itc-agent validate-tax-invoice \
+  --document-type "receipt" \
+  --supplier-abn "present" \
+  --document-heading "Receipt" \
+  --gst-exclusive-amount 4000 \
+  --date "2026-05-15"</code></pre>
+
+  <pre><code>{
+  "agent": "itc-agent",
+  "validation_result": "INVALID",
+  "confidence": "RED",
+  "failures": [
+    {
+      "field": "document_heading",
+      "issue": "Document reads 'Receipt' — must read 'Tax Invoice' under s29-70 GSTA 1999",
+      "action_required": "Obtain corrected tax invoice from supplier"
+    }
+  ],
+  "itc_status": "BLOCKED — ITC cannot be claimed until valid tax invoice is obtained",
+  "gsta_reference": "s29-70 GSTA 1999; A New Tax System (GST) Regulations 2019",
+  "as_at": "2026-06-24"
+}</code></pre>
+
+  <h3 id="03.5">The ITC engine — standard claim calculation</h3>
+  <p>Once the itc-agent has confirmed that the acquisition is creditable and a valid tax invoice is held, the transaction is passed to the ITC engine. The engine performs a single deterministic computation: it reads the GST-inclusive amount from the validated tax invoice, divides by 11 to extract the GST component, and applies the creditable purpose percentage. The output is the ITC claimable on the BAS.</p>
+
+  <p>The engine does not make a judgment call. It does not consider whether the acquisition seems reasonable for the business, whether the supplier looks legitimate, or whether the timing is convenient for the period's BAS position. Those are practitioner questions. The engine owns the arithmetic.</p>
+
+  <pre><code># ITC engine — standard claim calculation pipeline
+# Step 1: itc-agent confirms creditable acquisition
+# Step 2: itc-agent validates tax invoice
+# Step 3: ITC engine computes the claim
+
+itc-engine compute-standard-claim \
+  --tax-invoice-amount-inclusive 5500 \
+  --creditable-purpose 1.0 \
+  --tax-invoice-validated true \
+  --period "Q3 FY2025-26"</code></pre>
+
+  <pre><code>{
+  "engine": "itc-engine",
+  "computation": {
+    "invoice_amount_inclusive": 5500,
+    "gst_component": 500,
+    "formula": "5500 ÷ 11 = 500",
+    "creditable_purpose": 1.0,
+    "itc_claimable": 500
+  },
+  "bas_impact": {
+    "label": "1B — GST credits",
+    "amount": 500
+  },
+  "gsta_reference": "s11-20 GSTA 1999",
+  "as_at": "2026-06-24",
+  "note": "Figure produced by ITC engine. The ITC engine owns the figure."
+}</code></pre>
+
+  <p>The gst-orchestrator receives the engine output and appends it to the provenance envelope for the period. The envelope records the transaction reference, the tax invoice reference, the engine version, and the as-at date. If a BAS is ever reviewed by the ATO, the envelope is the workpaper — every figure traces back to an engine computation, not an LLM assertion.</p>
+
+  <pre><code># gst-orchestrator — appending the ITC claim to the provenance envelope
+{
+  "period": "Q3 FY2025-26",
+  "transaction_id": "acq-20260515-004",
+  "supplier_abn": "51 234 567 890",
+  "tax_invoice_ref": "INV-20260515-1042",
+  "itc_claimed": 500,
+  "creditable_purpose": 1.0,
+  "engine_version": "itc-engine@2.4.1",
+  "computed_by": "ITC engine — deterministic",
+  "as_at": "2026-06-24",
+  "noOverride": true
+}</code></pre>
+
+  <h3 id="03.6">Common classification errors</h3>
+  <p>Standard-tier GST looks straightforward until it does not. The most common errors in practice are not exotic — they arise from overlooking one of the five conditions, misapplying the formula, or treating an unregistered supplier's invoice as though it carried GST. The supply-classifier-agent catches most of these systematically, but a practitioner who understands the failure modes can interpret an AMBER flag quickly and move the transaction forward or escalate it.</p>
+
+  <table>
+    <caption><span class="table__number">Table 3.4</span> Common classification errors in standard-tier GST (as at June 2026 — verify)</caption>
+    <thead>
+      <tr>
+        <th>Error</th>
+        <th>What goes wrong</th>
+        <th>Correct treatment</th>
+        <th>Agent gate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Claiming ITC from an unregistered supplier</td>
+        <td>The supplier is not registered for GST and should not have charged GST. The "GST" on the invoice is not a valid GST amount.</td>
+        <td>Verify supplier ABN and registration status before claiming. If unregistered, no ITC is claimable regardless of what the invoice says.</td>
+        <td>itc-agent flags RED — ABN registration check required</td>
+      </tr>
+      <tr>
+        <td>10% applied to the GST-inclusive price</td>
+        <td>The workpaper multiplies the GST-inclusive figure by 10% instead of dividing by 11. The GST and ITC figures are overstated by 10% of the overstated amount.</td>
+        <td>Always divide the GST-inclusive price by 11. The ITC engine enforces this. If your workpaper figure does not match the engine output, recompute.</td>
+        <td>ITC engine — formula hardcoded to ÷ 11</td>
+      </tr>
+      <tr>
+        <td>Mixed supplies treated as fully taxable</td>
+        <td>A supply that includes both taxable and GST-free (or input-taxed) components is coded as 100% taxable. GST is overcollected and ITCs may be overstated.</td>
+        <td>Identify each component and classify separately. The supply-classifier-agent returns AMBER for mixed supplies — H3 gate before coding.</td>
+        <td>supply-classifier-agent AMBER → H3 gate</td>
+      </tr>
+      <tr>
+        <td>Private use ignored for ITC purposes</td>
+        <td>A vehicle, home office, or device is used partly privately and an ITC is claimed at 100% creditable purpose. The private portion is a non-creditable purpose and must be excluded.</td>
+        <td>Quantify the private use percentage and apply it as a reduction. The ITC engine accepts a creditable purpose fraction and scales the claim accordingly.</td>
+        <td>itc-agent routes to apportionment — Chapter 06</td>
+      </tr>
+      <tr>
+        <td>Supplying while turnover exceeds threshold but not registered</td>
+        <td>The entity's annual turnover exceeds $75,000. It has not registered for GST. Supplies made after the registration date (the date the threshold was crossed) are taxable. The entity has a GST liability it has not collected or remitted.</td>
+        <td>Register immediately. Calculate the GST liability on supplies made since the required registration date. Voluntary disclosure reduces penalties.</td>
+        <td>gst-orchestrator surfaces unregistered supplier flag → H1 gate</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The private use error is the most persistent because it requires a judgment call that the engine cannot make alone. The engine can compute the ITC at any creditable purpose fraction you give it — but you have to give it the right fraction. The itc-agent prompts for private use percentage on every acquisition that could plausibly have a private component: vehicles, phones, home office costs, and entertainment. Getting that fraction right is practitioner work. The engine handles everything downstream from it.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="03.7">Worked examples</h3>
+
+  <div class="example">
+    <p class="example-flag">Assumed-fact illustration — not advice for any specific situation</p>
+    <h4>Example 3.1 — Robert: standard IT consulting invoice</h4>
+    <p>Robert runs Harbour Digital Pty Ltd, a registered IT consulting practice. He issues an invoice to a client for website development services: $4,400 GST-inclusive. He wants to confirm the supply is taxable and the GST amount to record on his BAS at label 1A.</p>
+
+    <p><strong>Agent invocation:</strong></p>
+    <pre><code>supply-classifier-agent classify \
+  --description "Website development services" \
+  --consideration 4400 \
+  --supplier "Harbour Digital Pty Ltd — ABN confirmed, registered GST" \
+  --connected-with-australia "yes — supplier and recipient both in Australia" \
+  --enterprise "regular and continuous IT consulting practice"</code></pre>
+
+    <pre><code>{
+  "classification": "TAXABLE",
+  "confidence": "GREEN",
+  "gsta_reference": "s9-5 GSTA 1999 — all five conditions satisfied",
+  "as_at": "2026-06-24"
+}</code></pre>
+
+    <p><strong>Engine call:</strong></p>
+    <pre><code>itc-engine compute-gst-on-supply \
+  --invoice-amount-inclusive 4400</code></pre>
+
+    <pre><code>{
+  "engine": "itc-engine",
+  "computation": {
+    "formula": "4400 ÷ 11 = 400",
+    "gst_on_supply": 400,
+    "gst_exclusive_revenue": 4000
+  },
+  "bas_impact": { "label": "1A — GST collected", "amount": 400 },
+  "note": "The ITC engine owns the figure."
+}</code></pre>
+
+    <p><strong>Gate that fires:</strong> GREEN — no human gate required for this standard classification. Robert's BAS agent records $400 at label 1A.</p>
+
+    <p><strong>What this illustrates:</strong> A straightforward taxable supply satisfies all five conditions under s9-5 GSTA without ambiguity. The 1/11th formula extracts $400 from a $4,400 GST-inclusive price — not $440 (which would be the incorrect 10%-of-inclusive result). The ITC engine produces and records the figure; the supply-classifier-agent's GREEN classification is the gate that enables it.</p>
+  </div>
+
+  <hr />
+
+  <div class="example">
+    <p class="example-flag">Assumed-fact illustration — not advice for any specific situation</p>
+    <h4>Example 3.2 — James: claiming an ITC on office fit-out</h4>
+    <p>James is the principal of a registered accounting practice. He purchases a new office fit-out for $22,000 GST-inclusive. The fit-out is used exclusively for the practice — no private component. The supplier has provided a document headed "Receipt" rather than "Tax Invoice". James wants to claim the ITC on his quarterly BAS.</p>
+
+    <p><strong>Agent invocation — tax invoice validation:</strong></p>
+    <pre><code>itc-agent validate-tax-invoice \
+  --document-heading "Receipt" \
+  --supplier-abn "present" \
+  --gst-inclusive-amount 22000 \
+  --date "2026-04-10"</code></pre>
+
+    <pre><code>{
+  "validation_result": "INVALID",
+  "confidence": "RED",
+  "failures": [
+    {
+      "field": "document_heading",
+      "issue": "Must read 'Tax Invoice' under s29-70 GSTA 1999",
+      "action": "Request corrected tax invoice from supplier before claiming ITC"
+    }
+  ],
+  "itc_status": "BLOCKED"
+}</code></pre>
+
+    <p>James contacts the supplier and obtains a corrected tax invoice headed "Tax Invoice" with all required fields. The itc-agent is re-run:</p>
+
+    <pre><code>itc-agent validate-tax-invoice \
+  --document-heading "Tax Invoice" \
+  --supplier-abn "confirmed" \
+  --gst-inclusive-amount 22000 \
+  --gst-stated-on-document 2000 \
+  --date "2026-04-10"</code></pre>
+
+    <pre><code>{
+  "validation_result": "VALID",
+  "confidence": "GREEN"
+}</code></pre>
+
+    <p><strong>Engine call:</strong></p>
+    <pre><code>itc-engine compute-standard-claim \
+  --tax-invoice-amount-inclusive 22000 \
+  --creditable-purpose 1.0 \
+  --tax-invoice-validated true</code></pre>
+
+    <pre><code>{
+  "engine": "itc-engine",
+  "computation": {
+    "formula": "22000 ÷ 11 = 2000",
+    "gst_component": 2000,
+    "creditable_purpose": 1.0,
+    "itc_claimable": 2000
+  },
+  "bas_impact": { "label": "1B — GST credits", "amount": 2000 },
+  "gsta_reference": "s11-20 GSTA 1999",
+  "note": "The ITC engine owns the figure."
+}</code></pre>
+
+    <p><strong>Gate that fires:</strong> The initial RED gate blocks the ITC until a valid tax invoice is obtained. Once the corrected document is validated, the itc-agent clears to GREEN and the engine computes the $2,000 ITC. H1 gate applies at BAS lodgement — James's registered BAS agent reviews and lodges.</p>
+
+    <p><strong>What this illustrates:</strong> A "Receipt" heading is sufficient to block a $2,000 ITC claim under s29-70 GSTA 1999. The itc-agent's document validation gate is not a formality — it is a statutory requirement. Obtaining the corrected tax invoice before the BAS is lodged (not after) is the correct practice discipline; a retrospective claim in a later period may require an amendment.</p>
+  </div>
+
+  <hr />
+
+  <div class="example">
+    <p class="example-flag">Assumed-fact illustration — not advice for any specific situation</p>
+    <h4>Example 3.3 — Mei: supplier ABN check blocks an ITC claim</h4>
+    <p>Mei is a practice manager at a registered healthcare business. She has been processing regular invoices from a cleaning contractor, Coastal Clean Co, and claiming ITCs at $180 per quarter (based on $1,980 quarterly invoices). On BAS review, her supervising BAS agent runs an ABN verification check. The check returns that Coastal Clean Co has never been registered for GST.</p>
+
+    <p><strong>Agent invocation:</strong></p>
+    <pre><code>itc-agent evaluate-acquisition \
+  --supplier "Coastal Clean Co" \
+  --supplier-abn "verify" \
+  --invoice-amount-inclusive 1980 \
+  --description "Office cleaning services — quarterly"</code></pre>
+
+    <pre><code>{
+  "agent": "itc-agent",
+  "supplier_abn_check": {
+    "status": "REGISTERED_NO_GST",
+    "registered_for_gst": false,
+    "abn_active": true
+  },
+  "acquisition_type": "NON-CREDITABLE",
+  "confidence": "RED",
+  "reason": "Supplier is not registered for GST. No GST is included in the invoice. No ITC is claimable.",
+  "itc_status": "BLOCKED",
+  "action_required": "Do not claim ITC. Review prior periods for incorrectly claimed ITCs.",
+  "gsta_reference": "s11-5 GSTA 1999 — creditable acquisition requires supply by a registered entity"
+}</code></pre>
+
+    <p><strong>Gate that fires:</strong> RED — ITC blocked. The supervising BAS agent reviews the prior three years of claimed ITCs. The total incorrectly claimed is $720 over four quarters. A BAS amendment is required. The BAS agent considers whether voluntary disclosure is appropriate given the quantum and the timeline. H1 gate — the registered BAS agent handles the amendment and assesses voluntary disclosure; if a formal liability dispute arises, H2 gate applies and a registered tax agent is required.</p>
+
+    <p><strong>What this illustrates:</strong> An unregistered supplier cannot charge GST. Any "GST" on that supplier's invoice is not a lawful GST amount and generates no ITC entitlement. The itc-agent's supplier registration check is the first gate for any ITC claim — the engine is never invoked where the RED gate fires. Prior periods of incorrectly claimed ITCs require amendment, with voluntary disclosure reducing penalties where applicable.</p>
+  </div>
+
+  <hr />
+
+  <div class="example">
+    <p class="example-flag">Assumed-fact illustration — not advice for any specific situation</p>
+    <h4>Example 3.4 — Angela: vehicle with partial private use</h4>
+    <p>Angela is a registered bookkeeper running her own practice. She purchases a vehicle for $33,000 GST-inclusive. The vehicle is used 70% for business (client visits, professional development travel) and 30% for private purposes (family use, personal errands). She holds a valid tax invoice. She asks the itc-agent to determine the ITC claimable on her quarterly BAS.</p>
+
+    <p><strong>Agent invocation — creditable purpose evaluation:</strong></p>
+    <pre><code>itc-agent evaluate-acquisition \
+  --description "Motor vehicle — practice use and private use" \
+  --invoice-amount-inclusive 33000 \
+  --entity-registration "confirmed" \
+  --purpose "mixed — business 70%, private 30%" \
+  --private-use 0.30</code></pre>
+
+    <pre><code>{
+  "agent": "itc-agent",
+  "acquisition_type": "CREDITABLE — PARTIAL",
+  "creditable_purpose": 0.70,
+  "confidence": "AMBER",
+  "note": "Creditable purpose fraction requires practitioner confirmation of 70/30 split. Basis of apportionment (logbook, odometer, or estimate) must be documented.",
+  "routing": "H3-gate then itc-engine",
+  "gsta_reference": "s11-15(2) GSTA 1999 — extent of creditable purpose"
+}</code></pre>
+
+    <p><strong>H3 gate fires:</strong> Angela's supervising registered tax agent reviews the 70/30 split. Angela produces a logbook covering a representative 12-week period showing 70.4% business use. The agent confirms 70% is a reasonable and documented basis. The AMBER classification is resolved. The claim is passed to the engine.</p>
+
+    <p><strong>Engine call:</strong></p>
+    <pre><code>itc-engine compute-standard-claim \
+  --tax-invoice-amount-inclusive 33000 \
+  --creditable-purpose 0.70 \
+  --tax-invoice-validated true</code></pre>
+
+    <pre><code>{
+  "engine": "itc-engine",
+  "computation": {
+    "gst_component": 3000,
+    "formula": "33000 ÷ 11 = 3000",
+    "creditable_purpose": 0.70,
+    "itc_claimable": 2100,
+    "private_use_denial": 900
+  },
+  "bas_impact": { "label": "1B — GST credits", "amount": 2100 },
+  "gsta_reference": "s11-20 and s11-30 GSTA 1999",
+  "note": "The ITC engine owns the figure. Private use denial of $900 is not claimable."
+}</code></pre>
+
+    <p><strong>What this illustrates:</strong> A mixed-use acquisition is not blocked — it is apportioned. The ITC engine applies the creditable purpose fraction (70%) to the full GST component ($3,000) and returns $2,100 as the claimable ITC. The AMBER gate routes the creditable purpose fraction to practitioner review before the engine is invoked — the logbook is the document that justifies the fraction, and the engine takes that fraction as its input. The private use denial of $900 is not a penalty; it is the statutory consequence of s11-15(2) GSTA.</p>
+  </div>
+
+  <hr />
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The four examples in this chapter cover the four most common patterns at the standard tier: a clean taxable supply (Robert), a blocked ITC that gets unblocked (James), a permanently blocked ITC from an unregistered supplier (Mei), and an apportioned ITC from a mixed-use acquisition (Angela). In practice, the Robert and James patterns account for the vast majority of BAS line items. The Mei pattern is rare but catastrophic when it surfaces in a prior-period review. The Angela pattern is common for small practices and sole traders — the logbook discipline separates a defensible claim from an audit risk.</p>
+  </div>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The ITC engine's output is only as accurate as the inputs it receives. The engine cannot know whether the supplier is registered, whether the document is a valid tax invoice, or whether the private use percentage is correct — those are itc-agent and practitioner inputs. Treat the engine as the calculator and the itc-agent as the gate that ensures the calculator receives valid inputs. A figure from the engine with a RED or AMBER gate upstream is not a valid figure.</p>
+  </div>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 04 covers GST-free supplies under Division 38 — food rules (the prepared food trap), health and education exemptions, and exports. The supply-classifier-agent's food classification path is one of the most error-prone in Australian GST practice.</p>
+  </div>
+</section>

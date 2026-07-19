@@ -1,0 +1,839 @@
+<section class="content" id="chapter-12">
+  <h2 class="section-title"><span class="num">12</span> BAS Reconciliation and GST Audit Risk</h2>
+  <p class="section-en">Reconciling GST to financial statements, common audit triggers, and the bas-reconciliation-agent</p>
+  <p class="section-intro">A BAS lodgement is a declaration. The entity declares to the ATO what GST it collected and what input tax credits it claims. That declaration must reconcile to the financial statements. Where it does not, the difference is either a timing difference you can explain, a classification error you must correct, or an unknown variance that a practitioner must own. The bas-reconciliation-agent automates the identification and classification of those variances — but the engine owns every figure, the H3 gate owns every unknown, and the H1 gate owns every ATO dispute. This chapter covers the mechanics of reconciliation, the common failure modes, the ATO triggers that invite scrutiny, and how the agent stack structures a response package that holds up under examination. All GST law cited as at June 2026 — verify before relying.</p>
+
+  <hr />
+
+  <h3 id="12.1">1. Reconciling BAS to Financial Statements</h3>
+
+  <p>BAS reconciliation is the process of tracing from the GST reported on the BAS back to the source data in the financial statements — and confirming they tell the same story. The reconciliation has two legs: the output side (1A — GST on sales) and the input side (1B — GST on purchases). Both legs must agree with the income statement and the balance sheet within a defined tolerance for timing differences.</p>
+
+  <p>The starting point is the GST-exclusive revenue figure from the income statement. If total revenue includes both taxable and GST-free supplies, the taxable component drives 1A. The relationship is:</p>
+
+  <pre><code>-- BAS reconciliation check: output side
+-- GST on BAS (1A) should approximate:
+--   total taxable sales (GST-exclusive) × 10%
+--   OR: total taxable sales (GST-inclusive) × 1/11
+
+SELECT
+  period,
+  sum(taxable_sales_gst_exclusive)      AS taxable_sales_ex,
+  sum(taxable_sales_gst_exclusive) * 0.1 AS derived_1A,
+  bas_reported_1A,
+  bas_reported_1A - (sum(taxable_sales_gst_exclusive) * 0.1) AS variance
+FROM reconciliation_staging
+GROUP BY period;</code></pre>
+
+  <div class="callout warning">
+    <p><strong>Critical:</strong> GST is always 1/11th of the GST-inclusive price, or equivalently 10% of the GST-exclusive price. Never apply 10% to a GST-inclusive figure. The ITC engine enforces this; never override it manually.</p>
+  </div>
+
+  <p>The input side (1B) follows the same logic: total creditable acquisitions from the general ledger, adjusted for partial creditable purpose, should equal the ITC claimed on the BAS.</p>
+
+  <h4>1.1 The Two Accounting Methods</h4>
+
+  <p>The accounting method an entity uses determines when GST is reported. There are two methods under the GSTA 1999:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Method</th>
+        <th>When GST is attributed</th>
+        <th>Eligibility (verify as at June 2026)</th>
+        <th>Impact on reconciliation</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Accrual (invoice) method</td>
+        <td>When the invoice is issued or received</td>
+        <td>All registered entities; default method</td>
+        <td>GST reported when invoice raised, regardless of when payment is received. Reconciliation ties to debtors/creditors ledger.</td>
+      </tr>
+      <tr>
+        <td>Cash method</td>
+        <td>When payment is received or made</td>
+        <td>Small business entities and certain other entities — verify ATO eligibility criteria as at June 2026</td>
+        <td>GST reported when cash moves. Timing differences between invoice date and payment date are expected and must be documented.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The accounting method the entity elected must be confirmed before reconciling. A mismatch — running the reconciliation on the wrong method — produces systematic variance that looks like a classification error but is not. The bas-reconciliation-agent reads the method from the entity profile at session start and selects the correct reconciliation template accordingly.</p>
+
+  <h4>1.2 The Reconciliation Workpaper Structure</h4>
+
+  <p>The output of the bas-reconciliation-agent is a structured workpaper. It does not produce a narrative — it produces a variance table with classified differences and routing actions. The workpaper looks like this:</p>
+
+  <pre><code>{
+  "entity": "Greenfield Construction Pty Ltd",
+  "abn": "55 123 456 789",
+  "period": "2026-Q2",
+  "accounting_method": "accrual",
+  "1A_reported": 182400.00,
+  "1A_derived_from_financials": 179550.00,
+  "1A_variance": 2850.00,
+  "1B_reported": 94200.00,
+  "1B_derived_from_financials": 92800.00,
+  "1B_variance": 1400.00,
+  "variances": [
+    {
+      "ref": "VAR-001",
+      "side": "output",
+      "amount": 2850.00,
+      "classification": "timing",
+      "explanation": "Invoice INV-2026-0441 issued 29 June 2026, payment not yet received. Accrual method: GST correctly reported in Q2.",
+      "routing": "document_only"
+    },
+    {
+      "ref": "VAR-002",
+      "side": "input",
+      "amount": 1400.00,
+      "classification": "capital_item",
+      "explanation": "Plant purchase $15,400 (incl. GST $1,400) coded to balance sheet at G10. Not in P&L. ITC correctly claimed at G10.",
+      "routing": "document_only"
+    }
+  ],
+  "unknown_variances": [],
+  "gate": "GREEN",
+  "workpaper_id": "RECON-2026-Q2-GC-001"
+}</code></pre>
+
+  <p>Where unknown variances exist, the gate shifts to AMBER and the workpaper flags a required H3 practitioner review before any amended BAS is filed.</p>
+
+  <hr />
+
+  <h3 id="12.2">2. Common Reconciliation Differences</h3>
+
+  <p>Not every variance is an error. The bas-reconciliation-agent classifies each variance before routing it. The classification determines whether it is documented, reclassified, or escalated. These are the six categories the agent recognises:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Description</th>
+        <th>Agent action</th>
+        <th>Gate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Timing difference</td>
+        <td>Invoice in one period, cash in another. Expected under accrual method; also arises from end-of-period cut-off.</td>
+        <td>Document with invoice reference and expected resolution period</td>
+        <td>GREEN</td>
+      </tr>
+      <tr>
+        <td>Classification error</td>
+        <td>Taxable supply coded as GST-free or input-taxed (or vice versa) in the ledger</td>
+        <td>Route to supply-classifier-agent for reclassification; flag for amended BAS if material</td>
+        <td>AMBER → H3</td>
+      </tr>
+      <tr>
+        <td>Capital item</td>
+        <td>Capital acquisition (cost ≥ $1,000 — verify threshold as at June 2026) in balance sheet at G10, not in P&L</td>
+        <td>Cross-reference G10 claim; document balance sheet reference</td>
+        <td>GREEN if correctly claimed at G10</td>
+      </tr>
+      <tr>
+        <td>Prior-period adjustment</td>
+        <td>Credit notes, amended invoices, or GST adjustments from a prior BAS period flowing into current period</td>
+        <td>Trace to originating period; confirm adjustment event under Division 19 GSTA</td>
+        <td>GREEN if adjustment event valid; AMBER if uncertain</td>
+      </tr>
+      <tr>
+        <td>Non-supply receipt</td>
+        <td>Loan proceeds, equity contributions, or intercompany transfers coded as revenue in the ledger</td>
+        <td>Flag for reclassification; confirm no GST liability attaches</td>
+        <td>AMBER → H3</td>
+      </tr>
+      <tr>
+        <td>Unknown variance</td>
+        <td>Variance that does not fit any of the above categories after automated analysis</td>
+        <td>Escalate to H3 gate; practitioner must review before any BAS amendment</td>
+        <td>AMBER → H3</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> Classification errors are the most dangerous category. An entity that has been coding residential rent as GST-free instead of input-taxed has been overclaiming ITCs for every affected period. The bas-reconciliation-agent will surface this — but fixing it requires amended BAS lodgements and potentially a voluntary disclosure. Catching it early in the reconciliation, before the ATO does, is the difference between a clean correction and an audit.</p>
+  </div>
+
+  <h4>2.1 The Non-Supply Receipt Problem</h4>
+
+  <p>Loan proceeds and equity injections are not supplies. They carry no GST. When a bookkeeper codes a $500,000 bank loan drawdown to the income statement as "revenue", the reconciliation check — total revenue × 1/11 — overstates the derived GST liability by approximately $45,455. That produces a large apparent variance on the output side (1A) that is actually a classification problem in the ledger, not a BAS error.</p>
+
+  <p>The bas-reconciliation-agent checks for this pattern by cross-referencing large revenue items against the balance sheet liability schedule. Where a receipt coincides with a corresponding loan liability entry, it flags the item as a potential non-supply receipt and routes to H3 for practitioner confirmation before the reconciliation is finalised.</p>
+
+  <pre><code>-- Non-supply receipt detection
+SELECT
+  gl.transaction_ref,
+  gl.amount,
+  gl.account_code,
+  gl.account_description,
+  bs.liability_ref,
+  bs.counterpart_amount
+FROM general_ledger gl
+LEFT JOIN balance_sheet_liabilities bs
+  ON gl.transaction_date = bs.drawdown_date
+  AND ABS(gl.amount - bs.counterpart_amount) &lt; 1.00
+WHERE gl.account_code LIKE '4%'   -- income accounts
+  AND gl.amount > 50000
+  AND bs.liability_ref IS NOT NULL;</code></pre>
+
+  <hr />
+
+  <h3 id="12.3">3. Capital vs Revenue Distinction for ITC Purposes</h3>
+
+  <p>The distinction between capital and revenue acquisitions is not merely accounting — it drives which BAS label the acquisition is reported under and whether the annual adjustment obligation in Division 129 GSTA applies.</p>
+
+  <h4>3.1 G10 and G11 on the BAS</h4>
+
+  <p>The BAS separates acquisitions into two labels:</p>
+
+  <ul>
+    <li><strong>G10 — Capital acquisitions:</strong> Acquisitions of capital items costing $1,000 or more (GST-inclusive) — verify threshold as at June 2026. These are typically plant, equipment, vehicles, and significant software licences. The ITC claim is at G10.</li>
+    <li><strong>G11 — Non-capital acquisitions:</strong> All other creditable acquisitions — stock, consumables, services, and items below the capital threshold. The ITC claim is at G11.</li>
+  </ul>
+
+  <p>The split is significant because capital acquisitions are subject to the annual adjustment regime in Division 19 GSTA. If the intended creditable use at acquisition differs from the actual creditable use in subsequent years, an adjustment event arises and an increasing or decreasing adjustment must be made on the BAS for the adjustment period.</p>
+
+  <h4>3.2 The Annual Adjustment Obligation — Division 129 GSTA</h4>
+
+  <p>Division 129 GSTA requires an entity to compare the actual application of a capital acquisition against its intended application at the end of each adjustment period. Division 129 cannot arise unless the acquisition's GST-exclusive value exceeds $1,000 (or $10,000 for acquisitions relating to business finance — s 129-10). Adjustment periods are tiered by value (s 129-20): two for acquisitions of $5,000 or less, five for acquisitions over $5,000 and under $500,000, ten for acquisitions of $500,000 or more — verify against GSTA as at June 2026. Where actual application diverges from intended application, an adjustment arises under ss 129-40/129-70/129-75.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Element</th>
+        <th>Detail</th>
+        <th>GSTA reference</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Adjustment period</td>
+        <td>Per tax period; tiered by value (2 / 5 / 10 periods)</td>
+        <td>s 129-20 GSTA — verify as at June 2026</td>
+      </tr>
+      <tr>
+        <td>Trigger</td>
+        <td>Actual creditable use differs from original intended use</td>
+        <td>s 129-40 GSTA</td>
+      </tr>
+      <tr>
+        <td>Direction</td>
+        <td>Increasing adjustment (owe more) or decreasing adjustment (get more back)</td>
+        <td>s 129-70, s 129-75 GSTA</td>
+      </tr>
+      <tr>
+        <td>Calculation</td>
+        <td>ITC engine owns the figure — full ITC multiplied by the divergence between intended and actual application</td>
+        <td>ss 129-70/129-75 GSTA</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The bas-reconciliation-agent maintains a capital acquisition register derived from the G10 history. Each year it prompts the audit-trail-agent to retrieve the actual use data and passes both figures to the ITC engine to determine whether an adjustment event has arisen.</p>
+
+  <pre><code>-- Capital acquisition register: adjustment check
+SELECT
+  c.asset_ref,
+  c.description,
+  c.acquisition_date,
+  c.gst_inclusive_cost,
+  c.original_itc_claimed,
+  c.original_creditable_use_pct,
+  u.actual_use_pct_current_year,
+  -- ITC engine call: figures are not computed here
+  itc_engine.compute_adjustment(
+    original_itc     => c.original_itc_claimed,
+    original_use_pct => c.original_creditable_use_pct,
+    actual_use_pct   => u.actual_use_pct_current_year
+  ) AS adjustment_amount
+FROM capital_acquisition_register c
+JOIN annual_use_data u
+  ON c.asset_ref = u.asset_ref
+  AND u.adjustment_year = EXTRACT(YEAR FROM CURRENT_DATE)
+WHERE c.acquisition_date >= ADD_YEARS(CURRENT_DATE, -10);</code></pre>
+
+  <div class="callout warning">
+    <p><strong>DETERMINISM-FIRST:</strong> The adjustment figure under Division 129 GSTA belongs to the ITC engine. The bas-reconciliation-agent identifies that an adjustment event has arisen and passes the data to the engine. The agent does not compute the adjustment arithmetic. No agent does.</p>
+  </div>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> Capital adjustment obligations are frequently missed. A business that bought a $110,000 vehicle in 2020 with 80% business use, and whose actual use has drifted to 60% by 2026, has an increasing adjustment obligation it may have never reported. The reconciliation workpaper should include a capital register tab precisely because this category of variance is invisible unless you look for it deliberately.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="12.4">4. ATO Audit Triggers for GST</h3>
+
+  <p>The ATO uses both data-matching and risk-profiling to select GST review targets. Understanding the triggers does not mean designing around them — the correct BAS is the correct BAS. But understanding the triggers means the reconciliation workpaper can be structured to pre-empt the most common information requests, reducing the friction of any review that does occur.</p>
+
+  <h4>4.1 The Trigger Categories</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Trigger</th>
+        <th>Why the ATO flags it</th>
+        <th>Reconciliation mitigation</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>GST refund (1B &gt; 1A)</td>
+        <td>Net refund position signals high capital spending, export activity, or possible overclaiming of ITCs</td>
+        <td>Document all G10 capital items; document export evidence (transport documentation, customs declarations)</td>
+      </tr>
+      <tr>
+        <td>High ITC-to-revenue ratio</td>
+        <td>ITCs disproportionate to reported revenue suggests ITCs claimed on non-creditable acquisitions or personal use</td>
+        <td>Document creditable purpose for all large ITC claims; separate private and business use</td>
+      </tr>
+      <tr>
+        <td>Margin scheme elections</td>
+        <td>Margin scheme GST is not derived from the sale price by the standard 1/11th calculation; misapplication is common</td>
+        <td>Retain margin scheme election documentation; ITC engine must compute margin GST (margin ÷ 11, not 1/11th of sale price)</td>
+      </tr>
+      <tr>
+        <td>Cross-border digital supplies</td>
+        <td>Non-resident suppliers of digital services to Australian consumers may have registration and collection obligations</td>
+        <td>Document supplier registration status; confirm whether GST has been collected at source or reverse-charged</td>
+      </tr>
+      <tr>
+        <td>Going concern claims</td>
+        <td>Going concern exemption is frequently misapplied; all five statutory limbs must be satisfied, including the written agreement</td>
+        <td>Retain written agreement; confirm all five limbs in the workpaper; H3 gate applies</td>
+      </tr>
+      <tr>
+        <td>Significant period-on-period variation</td>
+        <td>Large unexplained movement in 1A or 1B compared to prior periods triggers algorithmic review</td>
+        <td>Include period-on-period comparison in the reconciliation workpaper with narrative explanation for any variance &gt; 20%</td>
+      </tr>
+      <tr>
+        <td>Third-party data mismatch</td>
+        <td>ATO receives payment data from banks and supplier reporting; mismatches against BAS returns are flagged automatically</td>
+        <td>Reconcile BAS to bank statements as well as the income statement; unexplained cash receipts are a risk indicator</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h4>4.2 The Margin Scheme Distinction</h4>
+
+  <p>The margin scheme deserves specific attention because the GST calculation is different from every other taxable supply. Under Division 75 GSTA — s75-10(1) specifically — the GST payable under the margin scheme is 1/11 of the margin, not 1/11th of the sale price. The margin is the sale price less the cost base (as defined in Division 75 — verify as at June 2026).</p>
+
+  <pre><code>-- Margin scheme GST: the ITC engine owns this figure
+-- Correct: GST = (sale_price - cost_base) / 11
+-- WRONG:   GST = sale_price × 1/11
+
+-- Engine call for margin scheme GST
+SELECT margin_scheme_agent.compute_gst(
+  sale_price  => 850000.00,
+  cost_base   => 620000.00   -- Division 75 cost base, not book value
+) AS margin_gst;
+-- Returns: 20909.09  (230,000 margin ÷ 11)
+-- NOT:     77272.73  (1/11th of 850,000 sale price)</code></pre>
+
+  <div class="callout warning">
+    <p><strong>GSTA-GOVERNS:</strong> Margin scheme elections and the resulting GST computation are governed by Division 75 GSTA. s75-10 defines the margin. s75-5 defines the conditions for the election. The election must be made jointly by the supplier and the acquirer in the sale contract or a separate written agreement. A verbal margin scheme election does not exist.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="12.5">5. Responding to ATO Verification Requests</h3>
+
+  <p>The ATO distinguishes between a verification request and a formal audit. A verification request is an informal request for information — the ATO is checking data before deciding whether to open a formal review. It is not a formal audit. You should treat it seriously regardless.</p>
+
+  <h4>5.1 The Spectrum of ATO Correspondence</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Correspondence type</th>
+        <th>What it is</th>
+        <th>Response obligation</th>
+        <th>Gate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Verification request</td>
+        <td>Informal ATO request for supporting documentation for a specific BAS item</td>
+        <td>Respond with documentation; no formal obligation to use a tax agent, but strongly advisable</td>
+        <td>H3 (practitioner review of response package before sending)</td>
+      </tr>
+      <tr>
+        <td>Review</td>
+        <td>Structured ATO review of one or more tax obligations; may follow a verification request</td>
+        <td>Substantive response required; tax agent involvement advisable</td>
+        <td>H1 — registered tax agent should manage</td>
+      </tr>
+      <tr>
+        <td>Audit</td>
+        <td>Formal ATO audit under the Taxation Administration Act 1953; broader powers apply</td>
+        <td>Formal response required; legal privilege considerations arise</td>
+        <td>H1 — registered tax agent required; legal advice may be needed</td>
+      </tr>
+      <tr>
+        <td>Amended assessment</td>
+        <td>ATO issues an amended assessment increasing the GST liability</td>
+        <td>Right of objection within 60 days; time-critical</td>
+        <td>H1 — registered tax agent required; objection must be lodged on time</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warning">
+    <p><strong>H1 GATE — ATO correspondence on disputes:</strong> The bas-reconciliation-agent prepares the response package for a verification request. It does not send that package. A registered tax agent must review and authorise the response before it is transmitted to the ATO. For any formal audit, review, or amended assessment, the H1 gate applies without exception: a registered tax agent handles the correspondence.</p>
+  </div>
+
+  <h4>5.2 What to Include in a Verification Response Package</h4>
+
+  <p>The bas-reconciliation-agent structures the response package to cover the specific BAS item the ATO has queried. The package always includes:</p>
+
+  <ul>
+    <li>Tax invoices for every acquisition or sale cited in the query, in the format required by s29-70 GSTA</li>
+    <li>The reconciliation workpaper showing how the queried figure was derived from the financial statements</li>
+    <li>The ITC engine output for the queried transaction, including the provenance envelope (session ID, engine version, inputs, statutory basis)</li>
+    <li>Classification rationale from the supply-classifier-agent where supply type is in question</li>
+    <li>Any relevant adjustment event documentation under Division 19 GSTA for capital items</li>
+    <li>The accounting method election (accrual or cash) and how it affects the timing of the reported amount</li>
+  </ul>
+
+  <pre><code>-- bas-reconciliation-agent: response package assembly
+bas_reconciliation_agent.build_response_package(
+  entity_id    = "coastal-health-services",
+  bas_period   = "2026-Q1",
+  ato_query_ref = "ATO-VR-2026-00481",
+  queried_items = ["1B-claim-INV-0201", "1B-claim-INV-0309"],
+  include = [
+    "tax_invoices",
+    "reconciliation_workpaper",
+    "itc_engine_provenance",
+    "supply_classification_rationale",
+    "accounting_method_documentation"
+  ],
+  gate = "H3_REVIEW_REQUIRED"
+)</code></pre>
+
+  <p>The response package is assembled in full. It is then routed to the H3 gate — a practitioner reviews every item before the package is sent. Where the query touches a material dispute, the gate escalates to H1 and a registered tax agent must own the correspondence from that point.</p>
+
+  <hr />
+
+  <h3 id="12.6">6. The bas-reconciliation-agent — Variance Identification and Routing</h3>
+
+  <p>The bas-reconciliation-agent is a specialist agent in the agentic GST stack. It sits between the BAS lodgement workflow and the practitioner review workflow. Its job is narrow: receive the BAS and the financial statements, identify every variance, classify each variance, route each classification to the correct downstream agent or gate, and produce a structured workpaper. It does not prepare the BAS. It does not file the BAS. It does not decide whether an amended BAS is required — that decision belongs to the H3 gate.</p>
+
+  <h4>6.1 Agent Architecture</h4>
+
+  <pre><code>bas_reconciliation_agent
+├── inputs
+│   ├── bas_lodged (JSON: 1A, 1B, G10, G11, W1, W2...)
+│   ├── financial_statements (income_statement, balance_sheet)
+│   ├── general_ledger (transaction-level GST coding)
+│   └── entity_profile (abn, accounting_method, bas_period)
+│
+├── reconciliation_engine (figures only — no agent arithmetic)
+│   ├── derive_1A_from_financials()
+│   ├── derive_1B_from_financials()
+│   └── compare_to_bas_reported()
+│
+├── variance_classifier
+│   ├── classify_timing()
+│   ├── classify_capital_item()
+│   ├── classify_prior_period_adjustment()
+│   ├── classify_non_supply_receipt()
+│   └── classify_unknown()  -- triggers AMBER gate
+│
+└── routing
+    ├── GREEN  → document_only (timing, capital items correctly reported)
+    ├── AMBER  → H3_gate (classification errors, unknowns, non-supply receipts)
+    └── RED    → H1_gate (potential fraud indicators, material misstatement)</code></pre>
+
+  <h4>6.2 Invocation Pattern</h4>
+
+  <pre><code>/bas-reconcile \
+  --entity "Coastal Health Services Pty Ltd" \
+  --abn 98 765 432 100 \
+  --period 2026-Q1 \
+  --bas bas_2026_q1_lodged.json \
+  --financials financials_2026_q1.json \
+  --gl gl_2026_q1.csv</code></pre>
+
+  <p>The agent returns a workpaper (JSON and PDF) and a routing manifest. The routing manifest drives the next step: practitioner sign-off on GREEN items, H3 review of AMBER items, or escalation to H1 for RED items. The gst-orchestrator reads the routing manifest and dispatches the appropriate gates.</p>
+
+  <h4>6.3 Name Gate</h4>
+
+  <p>Every bas-reconciliation-agent session requires an entity name and ABN at invocation. The agent will not run without them. The name gate is enforced at the slash command parser: if the entity name or ABN is absent or fails the Luhn check for ABN format, the agent returns an error and the session does not proceed. This is not optional. The entity identification is part of the provenance chain for every figure the engine produces.</p>
+
+  <pre><code>-- Name gate enforcement
+IF entity_name IS NULL OR entity_name = '' THEN
+  RAISE ERROR 'bas-reconciliation-agent: entity_name is required. Session aborted.';
+END IF;
+
+IF NOT validate_abn_format(abn) THEN
+  RAISE ERROR 'bas-reconciliation-agent: ABN failed format check. Verify ABN and retry.';
+END IF;</code></pre>
+
+  <hr />
+
+  <h3 id="12.7">Worked Examples</h3>
+
+  <div class="callout note">
+    <p><strong>Assumed-fact illustrations:</strong> All names, ABNs, figures, and scenarios in the following examples are assumed facts constructed for illustration. They do not represent any real entity. Verify all GST law citations against the GSTA 1999 as in force at June 2026 before applying to a real engagement.</p>
+  </div>
+
+  <h4>Example 1 — Angela: Timing Difference Under the Cash Method</h4>
+
+  <p>Angela runs a freelance bookkeeping practice (sole trader, ABN 11 222 333 444). She uses the cash accounting method, which she elected when registering for GST. In Q2 2026, she issued three invoices totalling $27,500 (including GST of $2,500). One invoice for $11,000 (including GST of $1,000) was not paid until 3 July 2026 — the first day of Q3. Angela reported 1A of $1,500 on her Q2 BAS, reflecting only the two invoices actually paid in Q2.</p>
+
+  <p>The bas-reconciliation-agent is invoked to reconcile her Q2 BAS:</p>
+
+  <pre><code>/bas-reconcile \
+  --entity "Angela Tran Bookkeeping" \
+  --abn 11222333444 \
+  --period 2026-Q2 \
+  --bas angela_bas_2026_q2.json \
+  --financials angela_financials_q2.json \
+  --gl angela_gl_q2.csv
+
+-- Name gate: PASS (entity name and ABN present, ABN format valid)
+-- Accounting method: CASH (confirmed from entity profile)
+-- 1A reported: $1,500.00
+-- 1A derived from total invoices issued: $2,500.00
+-- Raw variance: $1,000.00</code></pre>
+
+  <p>The variance classifier runs:</p>
+
+  <pre><code>-- Variance classifier: timing check
+SELECT
+  inv.invoice_ref,
+  inv.issue_date,
+  inv.payment_date,
+  inv.gst_amount,
+  CASE
+    WHEN inv.payment_date > period_end_date
+    THEN 'timing_cash_method'
+    ELSE 'in_period'
+  END AS classification
+FROM invoices inv
+WHERE inv.issue_date BETWEEN '2026-04-01' AND '2026-06-30';
+
+-- Result:
+-- INV-001: payment 2026-05-15, classification = in_period,   GST $800
+-- INV-002: payment 2026-06-10, classification = in_period,   GST $700
+-- INV-003: payment 2026-07-03, classification = timing_cash_method, GST $1,000</code></pre>
+
+  <p>The agent classifies VAR-001 ($1,000) as a timing difference under the cash method. Gate: GREEN. The workpaper notes that INV-003 GST of $1,000 will be reported in Q3 2026 when payment is received. No amended BAS is required. No H3 escalation.</p>
+
+  <p><strong>What this illustrates:</strong> Under the cash method, a timing difference between invoice date and payment date is expected and correctly documented — it is not an error. The bas-reconciliation-agent resolves the variance at the classification stage without escalation because the accounting method explains it. A reconciliation run without the accounting method flag would misclassify this as an unexplained gap.</p>
+
+  <hr />
+
+  <h4>Example 2 — Marcus: Classification Error (Residential Rent Miscoded as GST-Free)</h4>
+
+  <p>Marcus owns a small property management business (Marcus Davey Property Pty Ltd, ABN 33 444 555 666). One of his clients owns a residential apartment block. Marcus coded the management fees he earned on that block correctly as taxable supplies. But he also coded the rental receipts he processed on behalf of the landlord client as "GST-free" in his ledger — confusing the supply type. Residential rent is input-taxed under Division 40 GSTA (s40-35 — verify as at June 2026), not GST-free.</p>
+
+  <p>The bas-reconciliation-agent is invoked for Q1 2026:</p>
+
+  <pre><code>/bas-reconcile \
+  --entity "Marcus Davey Property Pty Ltd" \
+  --abn 33444555666 \
+  --period 2026-Q1 \
+  --bas marcus_bas_2026_q1.json \
+  --financials marcus_financials_q1.json \
+  --gl marcus_gl_q1.csv
+
+-- Name gate: PASS
+-- Accounting method: ACCRUAL
+-- 1B reported: $14,200.00
+-- 1B derived from financials: $11,600.00
+-- Raw variance: $2,600.00</code></pre>
+
+  <p>The variance classifier queries the GL coding:</p>
+
+  <pre><code>-- Supply type cross-check: input-taxed vs GST-free
+SELECT
+  gl.account_code,
+  gl.account_description,
+  gl.gst_code,
+  gl.amount,
+  sc.correct_supply_type,
+  sc.statutory_basis
+FROM general_ledger gl
+JOIN supply_classifier_agent.classify(gl.account_code, gl.description) sc
+  ON gl.transaction_ref = sc.source_ref
+WHERE gl.gst_code = 'GST_FREE'
+  AND sc.correct_supply_type != 'GST_FREE';
+
+-- Result:
+-- Account 4220 "Rental receipts - residential" coded GST_FREE
+-- supply-classifier-agent: CORRECT = INPUT_TAXED
+-- Statutory basis: s40-35 GSTA (residential rent, Division 40)
+-- Classification: ERROR — miscoded, not a timing difference</code></pre>
+
+  <p>The agent routes VAR-002 ($2,600) to AMBER. Gate escalates to H3. The workpaper flags: "Residential rent miscoded as GST-free. Correct classification is input-taxed under s40-35 GSTA. ITC claims on acquisitions used in making residential supplies are denied under s11-15 GSTA. Review ITC claims for affected periods and assess whether an amended BAS and voluntary disclosure are required."</p>
+
+  <p>The H3 gate fires. A practitioner reviews. The practitioner determines that Marcus was processing rental receipts as an agent of the landlord — they were never his supply. The classification error is in his ledger structure, not in his BAS (because the rental receipts were never reported as his supplies on the BAS). The amended BAS question resolves to no amendment required, but the GL coding must be corrected to prevent future reconciliation flags.</p>
+
+  <p><strong>What this illustrates:</strong> Residential rent is input-taxed, not GST-free — these are distinct supply types with different ITC consequences. The bas-reconciliation-agent surfaces the miscoding and escalates to H3, but the practitioner's knowledge of the principal-agent relationship resolves the issue without an amended BAS. The agent correctly escalated; the practitioner correctly resolved.</p>
+
+  <hr />
+
+  <h4>Example 3 — Greenfield Construction: Capital Item at G10 and the Annual Adjustment</h4>
+
+  <p>Greenfield Construction Pty Ltd (ABN 55 123 456 789) purchased a concrete pump for $176,000 (including GST of $16,000) in April 2023. At acquisition, the director estimated 90% business use and 10% private use. The original ITC claimed was $14,400 (90% of $16,000). Now, in the Q2 2026 BAS reconciliation, the bas-reconciliation-agent checks the capital acquisition register for adjustment obligations under Division 129 GSTA.</p>
+
+  <pre><code>/bas-reconcile \
+  --entity "Greenfield Construction Pty Ltd" \
+  --abn 55123456789 \
+  --period 2026-Q2 \
+  --bas greenfield_bas_2026_q2.json \
+  --financials greenfield_financials_q2.json \
+  --gl greenfield_gl_q2.csv \
+  --capital-register greenfield_capital_register.json</code></pre>
+
+  <p>The capital register check runs:</p>
+
+  <pre><code>-- Capital acquisition annual adjustment check (Division 129 GSTA)
+SELECT
+  cap.asset_ref,
+  cap.description,
+  cap.acquisition_date,
+  cap.gst_paid,
+  cap.original_itc_claimed,
+  cap.original_use_pct,
+  use.actual_use_pct_fy2026,
+  -- ITC engine computes the adjustment — agent does not do this arithmetic
+  itc_engine.compute_div129_adjustment(
+    gst_paid          => cap.gst_paid,
+    original_use_pct  => cap.original_use_pct,
+    actual_use_pct    => use.actual_use_pct_fy2026,
+    adjustment_year   => 3
+  ) AS adjustment_amount
+FROM capital_register cap
+JOIN annual_use_log use ON cap.asset_ref = use.asset_ref
+  AND use.fy = 2026
+WHERE cap.acquisition_date BETWEEN '2020-07-01' AND '2026-06-30'
+  AND cap.gst_inclusive_cost >= 1000;
+
+-- Engine returns:
+-- asset_ref: PUMP-2023-001
+-- original_use_pct: 90%, actual_use_pct_fy2026: 75%
+-- adjustment_amount: -$2,400.00 (increasing adjustment — owe more)
+-- Provenance: engine_v4.1, session_id: GC-2026-Q2-ADJ-001</code></pre>
+
+  <p>The engine returns an increasing adjustment of $2,400 (the full ITC of $16,000 multiplied by the divergence between intended and actual application — 90% − 75% — per s 129-70 GSTA). Gate: AMBER. The workpaper flags the adjustment event under Division 129 GSTA and routes to H3 for practitioner review before the adjustment is included in the Q2 BAS.</p>
+
+  <p>The H3 gate fires. The practitioner reviews the use data, confirms the 75% actual use figure, and approves the increasing adjustment of $2,400 for inclusion in the Q2 BAS. The ITC engine provenance envelope is attached to the workpaper as audit evidence.</p>
+
+  <p><strong>What this illustrates:</strong> Capital acquisitions above the threshold trigger a per-period adjustment obligation under Division 129 GSTA that runs for each of the asset's adjustment periods (s 129-20 — five periods for a $160,000 GST-exclusive asset). The bas-reconciliation-agent proactively checks the capital register at each BAS period, not just at acquisition. The ITC engine owns the adjustment figure. The H3 gate fires because the adjustment affects the BAS lodgement — a practitioner must confirm the use data before the figure is reported.</p>
+
+  <hr />
+
+  <h4>Example 4 — Coastal Health Services: ATO Verification Request and the H1 Gate</h4>
+
+  <p>Coastal Health Services Pty Ltd (ABN 98 765 432 100) operates a private allied health practice providing physiotherapy services. In Q1 2026, the practice purchased new ultrasound equipment for $88,000 (including GST of $8,000) and claimed the ITC at G10. It also had a net refund position for Q1 (1B of $31,400 exceeded 1A of $24,200 by $7,200) because of the equipment purchase and because several services the practice provides are GST-free health supplies under Division 38 GSTA (s38-10 — verify as at June 2026).</p>
+
+  <p>The ATO issues a verification request (ATO-VR-2026-00481) requesting supporting documentation for the Q1 2026 ITC claim at G10 and the entity's supply classification methodology for the health services.</p>
+
+  <p>The bas-reconciliation-agent is invoked to build the response package:</p>
+
+  <pre><code>bas_reconciliation_agent.build_response_package(
+  entity_id     = "coastal-health-services",
+  abn           = "98765432100",
+  bas_period    = "2026-Q1",
+  ato_query_ref = "ATO-VR-2026-00481",
+  queried_items = [
+    "G10-EQUIP-2026-Q1",           -- ultrasound equipment ITC
+    "supply_classification_method"  -- health service supply types
+  ],
+  include = [
+    "tax_invoice_EQUIP-0041",
+    "g10_capital_register_entry",
+    "itc_engine_provenance_EQUIP-0041",
+    "supply_classifier_rationale_health_services",
+    "reconciliation_workpaper_2026_q1",
+    "accounting_method_documentation"
+  ],
+  gate = "H3_REVIEW_REQUIRED"
+)
+
+-- Name gate: PASS
+-- H3 gate fires: practitioner must review full package before transmission</code></pre>
+
+  <p>The response package is assembled. The ITC engine provenance envelope for the equipment purchase shows:</p>
+
+  <pre><code>{
+  "transaction_ref": "EQUIP-0041",
+  "description": "Ultrasound unit — clinical use",
+  "gst_inclusive_cost": 88000.00,
+  "gst_component": 8000.00,
+  "creditable_purpose_pct": 100,
+  "itc_claimed": 8000.00,
+  "statutory_basis": "s11-5 GSTA — creditable acquisition; 100% creditable purpose for taxable health services and GST-free health supplies. Note: ITCs do not attach to input-taxed supplies under s11-15.",
+  "engine_version": "4.1",
+  "session_id": "CHS-2026-Q1-ITC-001",
+  "gate": "GREEN"
+}</code></pre>
+
+  <p>The practitioner reviews the package at the H3 gate. She notes that the supply classification rationale correctly identifies that GST-free health supplies (s38-10 GSTA) still support ITC claims on acquisitions — unlike input-taxed supplies. She approves the package. But she also notes that the ATO verification request uses language consistent with a potential escalation to a formal review. She escalates the matter to herself as the registered tax agent and communicates directly with the ATO, engaging the H1 gate.</p>
+
+  <div class="callout warning">
+    <p><strong>H1 GATE — ATO correspondence on disputes:</strong> The bas-reconciliation-agent built the response package. The practitioner reviewed it at H3. But when the practitioner identified potential escalation risk, she engaged the H1 gate and handled ATO correspondence in her capacity as a registered tax agent. The agent's role ended at package assembly. The correspondence is not sent by the agent under any circumstances.</p>
+  </div>
+
+  <p><strong>What this illustrates:</strong> A net refund position on the BAS is a known ATO audit trigger. The bas-reconciliation-agent anticipates this by structuring the reconciliation workpaper to include the capital register evidence and the supply classification rationale from the outset — not after the verification request arrives. When the verification request does arrive, the response package is built from already-existing provenance data, not reconstructed from memory. The H1 gate is the practitioner's professional judgment call, not a system gate — the agent cannot make that escalation decision.</p>
+
+  <hr />
+
+  <h3 id="12.8">The audit-trail-agent and Provenance Continuity</h3>
+
+  <p>Every reconciliation session produces an audit trail. The audit-trail-agent is responsible for capturing the full provenance chain from source transaction to BAS lodgement to reconciliation workpaper. This chain is what makes an ATO response package defensible.</p>
+
+  <pre><code>-- audit-trail-agent: provenance record for a BAS reconciliation session
+{
+  "session_id": "RECON-2026-Q1-CHS-001",
+  "entity": "Coastal Health Services Pty Ltd",
+  "abn": "98765432100",
+  "period": "2026-Q1",
+  "bas_lodged": {
+    "1A": 24200.00,
+    "1B": 31400.00,
+    "net_position": -7200.00,
+    "lodgement_date": "2026-07-28"
+  },
+  "reconciliation_run": {
+    "run_date": "2026-07-29",
+    "agent_version": "bas-reconciliation-agent-v2.3",
+    "engine_version": "itc-engine-v4.1",
+    "total_variances_identified": 2,
+    "variances_classified_green": 1,
+    "variances_classified_amber": 1,
+    "variances_classified_red": 0
+  },
+  "gate_decisions": [
+    { "gate": "H3", "trigger": "capital_item_adjustment_review", "status": "approved", "approver": "practitioner" }
+  ],
+  "ato_correspondence": {
+    "query_ref": "ATO-VR-2026-00481",
+    "response_package_id": "RESP-CHS-VR-2026-001",
+    "gate": "H1",
+    "handler": "registered_tax_agent"
+  }
+}</code></pre>
+
+  <p>The audit-trail-agent writes an immutable record at each stage. The record is tamper-evident: any modification to the source transaction data after the record is written produces a hash mismatch that the agent flags on the next reconciliation run. This is not a legal requirement — it is a system design choice that makes the provenance chain credible to a third party reviewer.</p>
+
+  <h4>What the bas-agent Contributes</h4>
+
+  <p>The bas-agent is upstream of the bas-reconciliation-agent in the workflow. The bas-agent prepares the BAS — it reads classified transactions, calls the ITC engine for each figure, applies the H1 gate for lodgement, and produces the lodged BAS document. Once the BAS is lodged, the bas-reconciliation-agent takes the lodged figures and reconciles them back to the financial statements. The two agents share the same provenance namespace: a transaction classified by the supply-classifier-agent produces a classification record that both the bas-agent (for the BAS line) and the bas-reconciliation-agent (for the reconciliation workpaper) can retrieve and cite.</p>
+
+  <pre><code>-- Shared provenance namespace
+supply_classifier_agent
+  └── classification_record (stored: session_id, statutory_basis, supply_type)
+       ├── consumed by: bas-agent → BAS line G1/G2/G3...
+       └── consumed by: bas-reconciliation-agent → reconciliation workpaper variance note</code></pre>
+
+  <hr />
+
+  <h3 id="12.9">Putting It Together — The Reconciliation Workflow</h3>
+
+  <p>The full reconciliation workflow from BAS lodgement to practitioner sign-off follows this sequence:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>Agent or gate</th>
+        <th>Action</th>
+        <th>Output</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>bas-agent</td>
+        <td>Prepares and lodges BAS; ITC engine computes all figures; H1 gate fires for lodgement</td>
+        <td>Lodged BAS (JSON + ATO acknowledgement)</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>bas-reconciliation-agent</td>
+        <td>Receives lodged BAS and financial statements; derives 1A and 1B from financials; identifies variances</td>
+        <td>Variance table (raw)</td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>bas-reconciliation-agent (classifier)</td>
+        <td>Classifies each variance: timing, capital, prior-period, non-supply, or unknown</td>
+        <td>Classified variance table</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>supply-classifier-agent (if needed)</td>
+        <td>Reclassifies any transaction flagged as a classification error</td>
+        <td>Corrected supply type with statutory basis</td>
+      </tr>
+      <tr>
+        <td>5</td>
+        <td>ITC engine (if adjustment arises)</td>
+        <td>Computes any capital adjustment figure under Division 129 GSTA</td>
+        <td>Adjustment amount with provenance envelope</td>
+      </tr>
+      <tr>
+        <td>6</td>
+        <td>bas-reconciliation-agent</td>
+        <td>Assembles reconciliation workpaper; routes GREEN variances to document-only; AMBER to H3</td>
+        <td>Workpaper (JSON + PDF); routing manifest</td>
+      </tr>
+      <tr>
+        <td>7</td>
+        <td>H3 gate</td>
+        <td>Practitioner reviews AMBER variances; approves or rejects; confirms whether amended BAS is required</td>
+        <td>Gate decision record</td>
+      </tr>
+      <tr>
+        <td>8</td>
+        <td>audit-trail-agent</td>
+        <td>Writes immutable provenance record for the full session</td>
+        <td>Audit trail (tamper-evident)</td>
+      </tr>
+      <tr>
+        <td>9</td>
+        <td>H1 gate (if ATO correspondence)</td>
+        <td>Registered tax agent handles any ATO verification request or formal audit correspondence</td>
+        <td>Response package transmitted by tax agent, not by the system</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The reconciliation workflow looks linear, but in practice steps 3 through 6 are iterative. A single variance can trigger a reclassification that uncovers a prior-period adjustment that triggers an ITC engine call that produces an adjustment event that requires a practitioner decision. The agent stack handles that iteration cleanly because each step produces a structured output that the next step can consume. The practitioner is not dragged into every iteration — only the AMBER and RED gates surface to them. That is the point of the gate architecture.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="12.10">The Limits of Automation</h3>
+
+  <p>The bas-reconciliation-agent classifies variances that have a structured explanation. It does not understand commercial context. It cannot know that a $200,000 receipt in June is a government grant rather than a taxable supply unless the entity profile flags grant receipts as a known transaction type. It cannot know that a pattern of end-of-year revenue spikes is seasonal rather than indicative of misreporting. These are practitioner judgments, and they belong at the H3 gate — not in the classification logic.</p>
+
+  <p>The agent also cannot assess audit risk in the round. It can identify individual triggers — a refund position, a high ITC ratio — but it cannot assess the combined risk profile of an entity or how the ATO is likely to weight those triggers in the context of the entity's industry and history. That is a registered tax agent's professional assessment, and the H1 gate exists precisely to ensure it happens before the ATO correspondence is sent.</p>
+
+  <p>This is not a limitation to apologise for. It is a design principle. The agent is excellent at structured variance identification. The practitioner is excellent at commercial judgment. Build the workflow so each does what they are excellent at.</p>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The most important output of the bas-reconciliation-agent is not the workpaper — it is the discipline it forces. Entities that run a structured reconciliation every quarter catch classification errors before they compound. Entities that do not reconcile discover those errors when the ATO does. The agent makes the discipline cheap enough that skipping it becomes the more expensive option.</p>
+  </div>
+
+  <hr />
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 13 covers GST disputes and ATO audits — BAS amendments, voluntary disclosure, audit powers, record keeping, objections, and the H2 gate for formal disputes.</p>
+  </div>
+
+</section>

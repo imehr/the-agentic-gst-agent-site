@@ -1,0 +1,652 @@
+<section class="content" id="chapter-09">
+  <h2 class="section-title"><span class="num">09</span> Cross-Border Digital Services and Imported Low-Value Goods</h2>
+  <p class="section-en">s84-5, the Netflix tax, non-resident registration, and the cross-border-agent</p>
+  <p class="section-intro">Australian GST does not stop at the border. Since 2017, non-resident suppliers of digital services have been required to register for Australian GST, collect 10% on supplies to Australian consumers, and remit it to the ATO. Since 2018, low-value imported goods — parcels with a customs value at or below $1,000 — have been drawn into the same net, with the obligation landing on the supplier or the marketplace platform. The regime is administratively elegant from Canberra's perspective and operationally complex from everyone else's. The cross-border-agent exists to map that complexity onto the agentic stack: classify each supply as B2C or B2B, identify registration obligations, calculate the reverse charge where appropriate, and route the hard calls to a practitioner. This chapter covers the statutory framework in Division 84 GSTA, the non-resident simplified registration system, the low-value goods rules in s84-75 GSTA, the B2B reverse charge, and the specific flags and classification outputs the cross-border-agent produces.</p>
+
+  <hr />
+
+  <h3 id="09.1">The Statutory Foundation — Division 84 GSTA</h3>
+
+  <p>The operative provision is s84-5 of the <em>A New Tax System (Goods and Services Tax) Act 1999</em> (GSTA 1999). It deems certain supplies made by non-residents to be connected with Australia for the purposes of the taxable supply conditions in s9-5 GSTA. Without s84-5, a non-resident supplier with no Australian presence would fall outside the GST net — the supply would not be "connected with Australia" under the ordinary rules.</p>
+
+  <p>Section 84-5 operates where:</p>
+
+  <ul>
+    <li>the supplier is a non-resident, or the supply is made through an enterprise not carried on in Australia;</li>
+    <li>the supply is a digital product or service (or a low-value imported good under s84-75); and</li>
+    <li>the recipient is an Australian consumer.</li>
+  </ul>
+
+  <p>Where those conditions are satisfied, the supply is treated as connected with Australia — and if the supplier is registered (or required to be registered), GST applies at 10%. The GST is 1/11th of the GST-inclusive price, computed by the ITC engine. As at June 2026, verify the current scope of s84-5 against the GSTA 1999 and current ATO guidance before relying.</p>
+
+  <h3 id="09.2">What Counts as a Digital Service — the Statutory List</h3>
+
+  <p>The GSTA and ATO guidance identify the following as digital products and services subject to s84-5 GSTA. As at June 2026 — verify against the ATO:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>Examples</th>
+        <th>Covered by s84-5?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Streaming services</td>
+        <td>Netflix, Disney+, Spotify, Apple Music</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Software subscriptions</td>
+        <td>Adobe Creative Cloud, Microsoft 365, Xero</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Cloud storage and computing</td>
+        <td>iCloud, Google Drive, AWS services</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Online courses and e-learning</td>
+        <td>Udemy, Coursera, LinkedIn Learning</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>App downloads and in-app purchases</td>
+        <td>App Store, Google Play</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Digital games</td>
+        <td>Steam, PlayStation Network</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Professional services delivered physically</td>
+        <td>Legal advice by videoconference, architectural plans</td>
+        <td>Generally no — check ATO guidance</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The supply-classifier-agent maintains an internal taxonomy aligned to this list. Where a supply falls in a grey zone — for example, a subscription that combines software access with professional advisory services — the agent outputs AMBER and routes to an H3 gate.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The "Netflix tax" label has stuck, but the reach of s84-5 is far wider than streaming. Most B2C software-as-a-service subscriptions sold from offshore are caught. I have seen firms miss the reverse charge exposure on B2B acquisitions from non-registered offshore SaaS vendors — that is the more consequential failure mode, not the consumer-facing streaming GST.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="09.3">Who Must Register — the B2C Threshold and Non-Resident Registration</h3>
+
+  <p>A non-resident supplier of digital services is required to register for Australian GST once its Australian B2C sales meet or exceed the $75,000 annual turnover threshold. As at June 2026, verify the current threshold against the ATO's guidance on offshore digital services — the threshold figure must be confirmed before advising any non-resident client.</p>
+
+  <p>The key qualification: the threshold is measured against B2C supplies only. Sales to Australian GST-registered businesses (B2B) are excluded from the threshold calculation for this purpose, because those supplies are either covered by the reverse charge or are outside the s84-5 regime. This distinction matters when assessing whether a non-resident marketplace or platform has a registration obligation.</p>
+
+  <h4>Simplified registration system</h4>
+
+  <p>Non-residents subject to s84-5 GSTA can use a simplified registration system. As at June 2026 — verify against current ATO guidance before advising:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>Standard registration</th>
+        <th>Simplified (non-resident) registration</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Australian Business Number (ABN) required</td>
+        <td>Yes</td>
+        <td>Not always — verify ATO guidance</td>
+      </tr>
+      <tr>
+        <td>Tax File Number required</td>
+        <td>Generally yes (corporate entities)</td>
+        <td>Not for simplified registration — verify</td>
+      </tr>
+      <tr>
+        <td>ITC claims available</td>
+        <td>Yes (with tax invoices)</td>
+        <td>Generally no</td>
+      </tr>
+      <tr>
+        <td>BAS lodgement frequency</td>
+        <td>Monthly, quarterly, or annually</td>
+        <td>Quarterly — verify ATO guidance</td>
+      </tr>
+      <tr>
+        <td>Currency for GST remittance</td>
+        <td>AUD</td>
+        <td>AUD — verify ATO guidance</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The simplified system is designed to lower the compliance cost for non-resident suppliers. The trade-off is that simplified registrants cannot claim ITCs on Australian inputs — which for most offshore digital platforms is immaterial, as they have no Australian inputs to claim against.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The ATO's design is pragmatic. Most offshore streaming and SaaS platforms have no Australian staff, no Australian premises, and no Australian inputs — so the ITC trade-off costs them nothing. The simplified system gets compliance without requiring full ABN infrastructure. For non-resident clients with substantial Australian operations, the standard registration is usually the right path. The cross-border-agent flags which pathway applies based on the client's enterprise footprint.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="09.4">Low-Value Imported Goods — s84-75 GSTA</h3>
+
+  <p>Section 84-75 GSTA extends the GST net to physical goods imported into Australia with a customs value at or below $1,000. As at June 2026, verify the current customs value threshold against ATO guidance and Australian Border Force before relying — this figure must be confirmed before advising.</p>
+
+  <p>Before this regime (which commenced 1 July 2018), low-value goods could be imported GST-free because the GST collection mechanism at the border only applied to goods above the $1,000 threshold. Section 84-75 changed the collection point: instead of the border, collection now falls on the supplier or the electronic distribution platform (marketplace operator) that facilitates the sale.</p>
+
+  <h4>Who collects and remits?</h4>
+
+  <p>The obligation runs in this priority order under s84-75 and the associated provisions:</p>
+
+  <ol>
+    <li><strong>Marketplace operator:</strong> Where the goods are sold through an electronic distribution platform (such as Amazon, eBay, or Catch), the marketplace operator is treated as the supplier for GST purposes and is responsible for collecting and remitting GST.</li>
+    <li><strong>Re-deliverer:</strong> Where a re-delivery service ships goods to an Australian address on behalf of the consumer, the re-deliverer may have the obligation — verify against current ATO guidance.</li>
+    <li><strong>Direct supplier:</strong> Where none of the above applies, the offshore direct supplier collects and remits GST.</li>
+  </ol>
+
+  <p>The cross-border-agent determines the correct collecting entity as part of its classification output. This is a classification output — the ITC engine is not involved at this step. Where the entity is ambiguous (for example, a marketplace that disclaims responsibility), the agent outputs AMBER and routes to an H3 gate for practitioner review.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Goods customs value</th>
+        <th>GST regime</th>
+        <th>Collection point</th>
+        <th>Statutory basis</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Above $1,000</td>
+        <td>Standard importation GST — collected at border</td>
+        <td>Australian Border Force / importer</td>
+        <td>Division 13 GSTA — verify</td>
+      </tr>
+      <tr>
+        <td>$1,000 or below (B2C)</td>
+        <td>Low-value goods regime</td>
+        <td>Supplier or marketplace operator</td>
+        <td>s84-75 GSTA</td>
+      </tr>
+      <tr>
+        <td>$1,000 or below (B2B — registered buyer)</td>
+        <td>May be excluded from s84-75 — verify</td>
+        <td>Reverse charge may apply</td>
+        <td>s84-75 GSTA — verify current ATO guidance</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Note that the $1,000 threshold is a customs value threshold, not a retail price threshold. Where the customs value is disputed or uncertain, the cross-border-agent flags this for manual review. Customs valuation is outside the scope of the GST agentic stack — it falls to the importer's customs broker.</p>
+
+  <hr />
+
+  <h3 id="09.5">B2B vs B2C — the Classification That Drives Everything</h3>
+
+  <p>The entire s84-5 and s84-75 regime pivots on a single classification: is the recipient an <em>Australian consumer</em>? The GSTA defines an Australian consumer as an individual who is not registered for GST, or an entity that acquires the supply for private purposes. An entity registered for GST that acquires the supply in the course of its enterprise is not an Australian consumer — it is a B2B recipient.</p>
+
+  <p>The practical consequence:</p>
+
+  <ul>
+    <li><strong>B2C:</strong> the non-resident supplier (or marketplace) collects and remits GST. The Australian consumer has no GST obligation.</li>
+    <li><strong>B2B:</strong> the non-resident supplier is not required to collect GST on the supply (it is outside the s84-5 consumer supply regime). The Australian registered business may instead be subject to a reverse charge obligation under s84-10 GSTA (Subdivision 84-A) — but only where it would not be entitled to a full input tax credit on the acquisition — verify current ATO guidance.</li>
+  </ul>
+
+  <p>The cross-border-agent makes this classification by inspecting the customer record: Is the customer ABN-registered? Is there an ABN on the invoice or order? Does the customer assert GST-registered status? The agent outputs a structured classification record:</p>
+
+  <pre><code>  cross-border-agent: classify
+    customer_id: "AU-ENT-00441"
+    supply_type: "digital_service"
+    supply_description: "cloud_analytics_platform_subscription"
+    statutory_basis: "s84-5 GSTA"
+    classification_output:
+      australian_consumer: false
+      reason: "customer ABN 51 824 753 009 verified registered"
+      b2c_gst_obligation: none
+      reverse_charge_flag: true
+      gate: H3
+      note: "verify reverse charge obligation against s84-10 GSTA (Subdiv 84-A) before proceeding"</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The B2B/B2C line is where the money is. Non-resident suppliers who fail to distinguish their Australian customer base — lumping registered businesses in with consumers and collecting GST on everything — are over-remitting. Australian businesses that fail to notice they should be applying the reverse charge are under-reporting. The cross-border-agent makes this distinction explicit and auditable. Without it, the classification is a spreadsheet guess.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="09.6">Reverse Charge — When the Australian Business Accounts for GST</h3>
+
+  <p>Where an Australian GST-registered business acquires a digital service from a non-resident supplier, and the non-resident is not registered for Australian GST, the Australian business may be required to account for the GST on the acquisition under the reverse charge — s84-10 GSTA (Subdivision 84-A), with Div 83 covering reverse-charged supplies by non-residents. The reverse charge only applies where the recipient would not be entitled to a full input tax credit on the acquisition — a fully creditable recipient is outside the regime. As at June 2026 — verify the current reverse charge rules against the GSTA 1999 and ATO guidance before advising.</p>
+
+  <p>The reverse charge amount is computed by the ITC engine. The formula is 10% of the price paid to the offshore supplier — the price contains no GST, so do not divide by 11 (s84-12 GSTA). The ITC engine owns this figure — the cross-border-agent does not invent a reverse charge amount.</p>
+
+  <p>The cross-border-agent invocation for a reverse charge scenario:</p>
+
+  <pre><code>  cross-border-agent: reverse-charge-assessment
+    acquisition_id: "ACQ-2026-0814"
+    supplier: "offshore_vendor"
+    supplier_gst_registered: false
+    acquisition_description: "annual_SaaS_subscription"
+    price_paid: 11000.00
+    recipient_fully_creditable: false
+    statutory_basis: "s84-10 GSTA (Subdiv 84-A)"
+    output:
+      reverse_charge_applicable: true
+      itc_engine_call: required
+      gate: H3</code></pre>
+
+  <p>The ITC engine call that follows:</p>
+
+  <pre><code>  itc-engine: compute-reverse-charge
+    acquisition_id: "ACQ-2026-0814"
+    price_paid: 11000.00
+    formula: "10% of price (no GST in the price — do not divide by 11)"
+    reverse_charge_gst: 1100.00
+    provenance:
+      rule: "s84-12 GSTA (Subdiv 84-A)"
+      as_at: "June 2026"
+      verify: true
+      noOverride: true</code></pre>
+
+  <p>The ITC engine owns the figure. The $1,100 reverse charge amount is not a classification output — it is a computed figure with a provenance envelope that records the rule, date, and the noOverride flag. A practitioner reviews the reverse charge amount before it goes into the BAS through the 1A/1B mechanism (or the relevant BAS label — verify the current BAS structure with the ATO).</p>
+
+  <hr />
+
+  <h3 id="09.7">The cross-border-agent — Registration Flag and Classification Architecture</h3>
+
+  <p>The cross-border-agent is a specialist sub-agent within the gst-orchestrator fan-out. Its inputs are the supplier profile (resident or non-resident, registered or not, marketplace or direct), the supply description, the customer classification (B2C or B2B), and the goods value (for low-value goods). Its outputs are:</p>
+
+  <ul>
+    <li>A supply classification: B2C digital service, B2B digital service, low-value imported goods, or out-of-scope.</li>
+    <li>A registration flag: does the supplier trigger the $75,000 registration threshold?</li>
+    <li>A reverse charge flag: does the Australian business have a reverse charge obligation?</li>
+    <li>A collecting entity determination (for low-value goods): marketplace operator, re-deliverer, or direct supplier.</li>
+    <li>A gate assignment: GREEN (no practitioner action required), AMBER (H3 practitioner review), or RED (escalate immediately).</li>
+  </ul>
+
+  <p>The cross-border-agent does not compute GST amounts. That is the ITC engine's job. The agent classifies, flags, and routes.</p>
+
+  <pre><code>  gst-orchestrator: fan-out
+    task: "cross_border_assessment"
+    agents:
+      - cross-border-agent
+      - supply-classifier-agent
+    trigger: "new_offshore_supplier_onboarded"
+    client_id: "AU-ENT-00441"</code></pre>
+
+  <pre><code>  cross-border-agent: registration-flag-check
+    supplier_profile:
+      resident: false
+      currently_registered_au_gst: false
+      annual_au_b2c_revenue_estimate: 92000.00
+      currency: AUD
+    threshold:
+      amount: 75000.00
+      as_at: "June 2026"
+      verify: true
+    output:
+      registration_required: true
+      threshold_exceeded: true
+      registration_type: "simplified_non_resident"
+      gate: H3
+      note: "practitioner to advise supplier on simplified registration pathway — verify ATO guidance"</code></pre>
+
+  <hr />
+
+  <h3 id="09.8">Worked Example 1 — Adelaide Import Co and Low-Value Goods from an Offshore Marketplace</h3>
+
+  <p><em>Assumed-fact illustration. Not tax advice. Verify all classifications against the GSTA 1999 and ATO guidance before relying.</em></p>
+
+  <p>Adelaide Import Co Pty Ltd is a GST-registered wholesaler. Its procurement manager, Marcus, has been purchasing specialist packaging components from a Chinese manufacturer through an online marketplace. Each order has a customs value below $1,000. Marcus notices that the marketplace has been charging 10% GST on each invoice. He asks the firm's BAS agent whether Adelaide Import Co can claim ITCs on these acquisitions.</p>
+
+  <p>The BAS agent runs the cross-border-agent:</p>
+
+  <pre><code>  /cross-border-classify
+    client: "Adelaide Import Co Pty Ltd"
+    scenario: "low_value_imported_goods_b2b"
+    supplier_channel: "marketplace_operator"
+    customer_gst_registered: true
+    goods_customs_value_per_order: 850.00
+    statutory_basis: "s84-75 GSTA"</code></pre>
+
+  <p>The cross-border-agent output:</p>
+
+  <pre><code>  cross-border-agent: supply-classification
+    supply_type: "low_value_imported_goods"
+    statutory_basis: "s84-75 GSTA"
+    australian_consumer: false
+    reason: "Adelaide Import Co is GST-registered; acquisition is in course of enterprise"
+    b2c_gst_applicable: false
+    marketplace_collected_gst: true
+    itc_claim_eligibility: "potentially yes — B2B acquisition; verify against ATO guidance"
+    gate: H3
+    note: "practitioner to confirm whether ITC claim is available on marketplace-collected GST for B2B acquisitions — verify current ATO guidance and whether a valid tax invoice is available"</code></pre>
+
+  <p>The ITC engine is invoked to compute the potential ITC on one order:</p>
+
+  <pre><code>  itc-engine: compute-itc
+    acquisition_id: "AIC-2026-0091"
+    gst_inclusive_value: 935.00
+    formula: "1/11 of gst_inclusive_value"
+    itc_amount: 85.00
+    creditable_purpose: "assumed_full — verify"
+    provenance:
+      rule: "s11-20 GSTA"
+      as_at: "June 2026"
+      verify: true
+      noOverride: true</code></pre>
+
+  <p>The H3 gate fires. The BAS agent reviews the ITC position before including it in the BAS. The agent's note flags that the availability of ITCs on marketplace-collected GST for B2B acquisitions requires verification against current ATO guidance — this is an area of ongoing administrative development as at June 2026.</p>
+
+  <p><strong>What this illustrates:</strong> The cross-border-agent correctly identifies Adelaide Import Co as a B2B recipient, not an Australian consumer, and flags that the standard B2C collection regime may not produce the right tax outcome for a registered business. The ITC engine computes the potential credit amount with a provenance envelope — the figure does not move without practitioner sign-off at the H3 gate. The ATO's guidance on ITCs for B2B low-value goods acquisitions must be verified before any ITC claim is lodged.</p>
+
+  <hr />
+
+  <h3 id="09.9">Worked Example 2 — Wei and an Offshore SaaS Subscription (Reverse Charge)</h3>
+
+  <p><em>Assumed-fact illustration. Not tax advice. Verify all classifications against the GSTA 1999 and ATO guidance before relying.</em></p>
+
+  <p>Wei operates Harbour Digital Pty Ltd, a GST-registered digital consultancy that also earns input-taxed residential rent from a studio apartment the company owns and leases out. She subscribes to a US-based project management platform for $1,100 AUD per year; the platform is not registered for Australian GST, so the price contains no GST. The platform's invoices show no ABN, no Australian GST registration number, and no GST line. Wei's bookkeeper asks whether there is a GST obligation on this acquisition.</p>
+
+  <p>The BAS agent invokes the cross-border-agent:</p>
+
+  <pre><code>  /cross-border-classify
+    client: "Harbour Digital Pty Ltd"
+    scenario: "b2b_digital_service_unregistered_supplier"
+    supplier_au_gst_registered: false
+    customer_gst_registered: true
+    customer_fully_creditable: false
+    supply_description: "project_management_SaaS_annual_subscription"
+    price_paid: 1100.00
+    statutory_basis: "s84-5 GSTA; s84-10 GSTA (Subdiv 84-A)"</code></pre>
+
+  <p>The cross-border-agent output:</p>
+
+  <pre><code>  cross-border-agent: classification
+    supply_type: "digital_service_b2b"
+    australian_consumer: false
+    reason: "Harbour Digital Pty Ltd is GST-registered; subscription acquired in course of enterprise"
+    supplier_gst_registered: false
+    recipient_fully_creditable: false
+    reason: "entity makes input-taxed supplies (residential rent) — acquisition not solely for a creditable purpose"
+    reverse_charge_flag: true
+    statutory_basis: "s84-10 GSTA (Subdiv 84-A)"
+    gate: H3
+    itc_engine_call: required
+    note: "practitioner to verify reverse charge obligation under s84-10 GSTA before BAS inclusion"</code></pre>
+
+  <p>The ITC engine computes the reverse charge amount:</p>
+
+  <pre><code>  itc-engine: compute-reverse-charge
+    acquisition_id: "HD-2026-0033"
+    price_paid: 1100.00
+    formula: "10% of price (no GST in the price — do not divide by 11)"
+    reverse_charge_gst: 110.00
+    provenance:
+      rule: "s84-12 GSTA (Subdiv 84-A)"
+      as_at: "June 2026"
+      verify: true
+      noOverride: true</code></pre>
+
+  <p>The H3 gate fires. Wei's BAS agent reviews the $110 reverse charge figure and the statutory basis before including it in the BAS. The agent also notes that because Harbour Digital Pty Ltd is not entitled to a full ITC on the subscription, the reverse charge applies; a corresponding partial ITC may be available under s84-13 GSTA — this must be verified against the GSTA and current ATO guidance. Where a recipient is fully creditable, no reverse charge arises at all.</p>
+
+  <p><strong>What this illustrates:</strong> Where a non-resident supplier is not registered for Australian GST, the obligation does not simply disappear — it may shift to the Australian registered recipient under the reverse charge provisions. The ITC engine owns the reverse charge figure ($110 = 10% of $1,100); the cross-border-agent classifies the supply and raises the flag. The reverse charge only bites where the recipient is not fully creditable — here, the input-taxed rental income stream takes Harbour Digital outside full ITC entitlement. The H3 gate ensures a practitioner confirms the reverse charge position before it enters the BAS.</p>
+
+  <hr />
+
+  <h3 id="09.10">Worked Example 3 — Priya and the Offshore Streaming Startup (Non-Resident Registration)</h3>
+
+  <p><em>Assumed-fact illustration. Not tax advice. Verify all classifications against the GSTA 1999 and ATO guidance before relying.</em></p>
+
+  <p>Priya is a tax agent advising a Singapore-based streaming startup that has launched a subscription video service targeting Australian consumers. The startup has 4,200 Australian subscribers paying $22 AUD per month. It has no Australian office, no Australian staff, and has never registered for Australian GST. Priya's assistant runs the cross-border-agent to assess the registration obligation.</p>
+
+  <pre><code>  /cross-border-registration-check
+    entity: "Singapore streaming startup"
+    resident: false
+    current_au_gst_registration: none
+    estimated_annual_au_b2c_revenue:
+      subscribers: 4200
+      monthly_fee_aud: 22.00
+      annual_total_aud: 1108800.00
+    supply_type: "digital_service_streaming"
+    statutory_basis: "s84-5 GSTA"</code></pre>
+
+  <p>The cross-border-agent registration flag output:</p>
+
+  <pre><code>  cross-border-agent: registration-flag
+    registration_required: true
+    threshold_amount: 75000.00
+    annual_au_b2c_revenue: 1108800.00
+    threshold_exceeded: true
+    registration_type: "simplified_non_resident"
+    ato_registration_pathway: "simplified_registration — verify current ATO guidance"
+    gst_on_supply: true
+    statutory_basis: "s84-5 GSTA"
+    gate: H3
+    note: "client to register immediately; back-period exposure possible — practitioner to advise on voluntary disclosure position"</code></pre>
+
+  <p>The ITC engine is invoked to compute the GST on one monthly subscriber payment:</p>
+
+  <pre><code>  itc-engine: compute-gst-on-b2c-supply
+    supply_id: "STREAM-B2C-MONTHLY"
+    gst_inclusive_price: 22.00
+    formula: "1/11 of gst_inclusive_price"
+    gst_amount: 2.00
+    provenance:
+      rule: "s84-5 GSTA; s9-70 GSTA"
+      as_at: "June 2026"
+      verify: true
+      noOverride: true</code></pre>
+
+  <p>Priya reviews the registration flag and the GST computation. The H3 gate fires — the non-resident registration pathway, the back-period exposure, and the voluntary disclosure question all require practitioner judgment before any action is taken. The H1 gate applies to any BAS lodgement following registration.</p>
+
+  <p><strong>What this illustrates:</strong> The cross-border-agent's registration-flag function converts a raw revenue figure into a statutory compliance threshold breach, names the registration pathway, and immediately routes to an H3 gate for practitioner action. The ITC engine produces the per-supply GST figure ($2.00 = 1/11th of $22.00) with a provenance envelope — not an estimate, a computed figure. The back-period exposure question is flagged but not resolved by the agent: that requires Priya's professional judgement.</p>
+
+  <hr />
+
+  <h3 id="09.11">Worked Example 4 — Marcus and the Mixed Offshore Supplier (B2C and B2B Customers)</h3>
+
+  <p><em>Assumed-fact illustration. Not tax advice. Verify all classifications against the GSTA 1999 and ATO guidance before relying.</em></p>
+
+  <p>Marcus is a BAS agent. His client, an offshore digital education platform, sells online courses to Australian customers. Some customers are individuals (B2C). Others are Australian businesses purchasing course access for their staff under a corporate licence (B2B — the businesses are GST-registered). The platform is registered for Australian GST under the simplified registration system. Marcus needs to determine the correct GST treatment for each customer class.</p>
+
+  <p>The cross-border-agent runs a batch classification:</p>
+
+  <pre><code>  /cross-border-batch-classify
+    supplier: "offshore_education_platform"
+    supplier_au_gst_registered: true
+    registration_type: "simplified_non_resident"
+    customer_segments:
+      - segment: "individual_consumers"
+        count: 3100
+        gst_registered: false
+        supply_type: "online_course_b2c"
+        statutory_basis: "s84-5 GSTA"
+      - segment: "corporate_licence_buyers"
+        count: 180
+        gst_registered: true
+        supply_type: "online_course_b2b_corporate"
+        statutory_basis: "s84-5 GSTA — B2B exclusion — verify"</code></pre>
+
+  <p>The cross-border-agent output:</p>
+
+  <pre><code>  cross-border-agent: batch-classification
+    segment_1:
+      customer_class: "B2C"
+      australian_consumer: true
+      gst_applicable: true
+      collecting_entity: "supplier (simplified registration)"
+      statutory_basis: "s84-5 GSTA"
+      gate: GREEN
+    segment_2:
+      customer_class: "B2B"
+      australian_consumer: false
+      reason: "corporate customers are GST-registered; acquisition in course of enterprise"
+      gst_applicable: "not under s84-5 B2C regime — reverse charge position of customer to be verified"
+      collecting_entity: "not applicable under s84-5 — see s84-10 GSTA (Subdiv 84-A)"
+      statutory_basis: "s84-5 GSTA; s84-10 GSTA (Subdiv 84-A)"
+      gate: H3
+      note: "supplier should not charge GST on B2B corporate licences if customer is registered — verify; customer reverse charge position must be separately assessed"</code></pre>
+
+  <p>The ITC engine is invoked for the B2C segment quarterly total:</p>
+
+  <pre><code>  itc-engine: compute-gst-quarterly-b2c
+    period: "Q4_2026"
+    segment: "individual_consumers"
+    total_gst_inclusive_revenue: 698500.00
+    formula: "1/11 of total_gst_inclusive_revenue"
+    gst_payable: 63500.00
+    provenance:
+      rule: "s84-5 GSTA; s9-70 GSTA"
+      as_at: "June 2026"
+      verify: true
+      noOverride: true</code></pre>
+
+  <p>Marcus reviews the batch classification. The B2C segment produces a GREEN gate — $63,500 GST payable for the quarter, ready for workpaper sign-off and BAS lodgement (H1 gate). The B2B segment produces an H3 gate — the supplier's invoicing practice for corporate licences, and the corporate customers' reverse charge obligations, require practitioner review before any position is taken.</p>
+
+  <p><strong>What this illustrates:</strong> A single offshore supplier can have both B2C and B2B Australian customers, producing entirely different GST obligations for each class. The cross-border-agent makes the segmentation explicit and assigns the correct gate to each. The ITC engine computes the B2C GST payable figure — $63,500 = 1/11th of $698,500 — with a provenance envelope. The B2B segment is routed to an H3 gate because the correct treatment requires practitioner confirmation, not agent assumption.</p>
+
+  <hr />
+
+  <h3 id="09.12">The supply-classifier-agent in Cross-Border Context</h3>
+
+  <p>The supply-classifier-agent operates in parallel with the cross-border-agent within the gst-orchestrator fan-out. Its role in a cross-border scenario is to confirm that the supply is in fact a digital service under s84-5 GSTA (or a low-value good under s84-75 GSTA), rather than a different supply type that would be governed by different rules.</p>
+
+  <p>A common edge case: an offshore provider delivers both a software subscription (clearly caught by s84-5) and professional consulting time (potentially a different supply type — verify). The supply-classifier-agent flags the composite supply for H3 review rather than defaulting the entire contract value to s84-5 treatment.</p>
+
+  <pre><code>  supply-classifier-agent: classify
+    acquisition_id: "ACQ-2026-0199"
+    supply_description: "offshore_provider_bundled_package"
+    components:
+      - "CRM_software_subscription"
+      - "implementation_consulting_10_hours"
+    output:
+      crm_subscription:
+        classification: "digital_service"
+        statutory_basis: "s84-5 GSTA"
+        gate: GREEN
+      implementation_consulting:
+        classification: "AMBER — professional service; may not be digital service under s84-5"
+        statutory_basis: "s84-5 GSTA — verify scope"
+        gate: H3
+        note: "practitioner to determine whether consulting hours fall within s84-5 digital service definition or are governed by different cross-border rules"</code></pre>
+
+  <hr />
+
+  <h3 id="09.13">Exports Reminder — GST-Free, Not Input-Taxed</h3>
+
+  <p>A recurring confusion in cross-border GST is the treatment of exports from Australia. Exports are GST-free under Subdivision 38-E GSTA — not input-taxed. This distinction is critical for ITC claims: a supplier making GST-free exports can still claim ITCs on the inputs to those exports. A supplier making input-taxed supplies cannot.</p>
+
+  <p>The supply-classifier-agent is configured to flag any classification of exports as input-taxed as a RED error — this is a known anti-pattern that the drafting brief expressly prohibits. If you see "exported goods are input-taxed" in a workpaper, that is a classification error that must be corrected before the BAS is lodged.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The export/input-taxed confusion is less common among experienced BAS agents than the GST-free/input-taxed confusion on residential rent. But it surfaces in cross-border scenarios where practitioners try to apply symmetry — "we don't charge GST on exports so we can't claim ITCs." That reasoning is wrong. GST-free supplies preserve ITC entitlements. Build that distinction into your classification checklist and your agent's ruleset.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="09.14">Key Thresholds and Rules at a Glance</h3>
+
+  <p>As at June 2026 — verify all figures against the GSTA 1999, ATO guidance, and Australian Border Force guidance before relying. These figures are subject to change.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Figure / Rule</th>
+        <th>Statutory basis</th>
+        <th>Verify?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>GST registration threshold (non-resident B2C digital)</td>
+        <td>$75,000 annual B2C turnover</td>
+        <td>s23-5 GSTA; s84-5 GSTA</td>
+        <td>Yes — verify ATO</td>
+      </tr>
+      <tr>
+        <td>Low-value goods threshold</td>
+        <td>Customs value $1,000 or below</td>
+        <td>s84-75 GSTA</td>
+        <td>Yes — verify ATO and ABF</td>
+      </tr>
+      <tr>
+        <td>GST rate on B2C digital services</td>
+        <td>10%; GST = 1/11th of GST-inclusive price</td>
+        <td>s84-5 GSTA; s9-70 GSTA</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Reverse charge formula</td>
+        <td>10% of the price paid (no GST in the price); only if recipient not fully creditable</td>
+        <td>s84-10, s84-12 GSTA (Subdiv 84-A); Div 83</td>
+        <td>Yes — verify current rules</td>
+      </tr>
+      <tr>
+        <td>Simplified registration — ITC availability</td>
+        <td>Generally no ITCs under simplified registration</td>
+        <td>Verify ATO guidance</td>
+        <td>Yes</td>
+      </tr>
+      <tr>
+        <td>Exports (from Australia) treatment</td>
+        <td>GST-free (not input-taxed); ITC claimable on inputs</td>
+        <td>Subdiv 38-E GSTA</td>
+        <td>Yes</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr />
+
+  <h3 id="09.15">Agent Architecture Summary — Cross-Border Stack</h3>
+
+  <p>The cross-border stack within the gst-orchestrator fan-out operates as follows:</p>
+
+  <pre><code>  gst-orchestrator
+    |
+    +-- cross-border-agent
+    |     |-- B2C / B2B classification
+    |     |-- registration-flag (threshold check)
+    |     |-- collecting-entity determination (low-value goods)
+    |     |-- reverse-charge-flag
+    |     |-- gate assignment (GREEN / AMBER / RED)
+    |
+    +-- supply-classifier-agent
+    |     |-- digital service vs other supply type
+    |     |-- composite supply decomposition
+    |     |-- AMBER flag for grey-zone supplies
+    |
+    +-- itc-engine
+          |-- reverse-charge amount (10% of price)
+          |-- B2C GST payable (1/11th)
+          |-- provenance envelope (rule, as-at, noOverride)
+          |-- NO override by agents</code></pre>
+
+  <p>The ITC engine is the terminal node for every regulated figure. The cross-border-agent and supply-classifier-agent classify and route. They never compute a GST or ITC amount. This is the DETERMINISM-FIRST rule in the cross-border context: the agent classifies, the engine computes, the practitioner reviews at the gate.</p>
+
+  <pre><code>  workpaper: cross-border-gst
+    period: "Q4_2026"
+    supply_type: "digital_service_b2c — s84-5 GSTA"
+    gst_inclusive_revenue: 22000.00
+    engine: itc-engine
+    formula: "1/11 of gst_inclusive_revenue"
+    gst_payable: 2000.00
+    as_at: "June 2026"
+    verify: true
+    noOverride: true
+    reviewed_by: "[practitioner]"
+    gate_cleared: "H3 — classification confirmed; H1 required for BAS lodgement"</code></pre>
+
+  <p>The H1 gate is non-delegable. A BAS agent or registered tax agent lodges the BAS. The agentic stack prepares the workpaper, computes the figure, and clears the H3 classification gate. The lodgement decision is human.</p>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 10 covers GST groups under Division 48 GSTA — how two or more commonly owned entities form a group, the role of the representative member, how intra-group supplies are ignored for GST purposes, and the gst-group-agent that manages membership changes and group BAS preparation.</p>
+  </div>
+
+</section>

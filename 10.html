@@ -1,0 +1,616 @@
+<section class="content" id="chapter-10">
+  <h2 class="section-title"><span class="num">10</span> GST Groups and Branches</h2>
+  <p class="section-en">GST grouping, the representative member, intra-group supplies, and the gst-group-agent</p>
+  <p class="section-intro">GST grouping is one of the most consequential structural choices a corporate group can make. When it works correctly, intra-group supplies vanish from the GST ledger, compliance collapses to a single BAS, and the ITC engine sees the group as one entity. When it is set up carelessly — wrong ownership percentage, missed ATO notification, stale membership list — the consequences compound across every BAS period. Division 48 of the GSTA 1999 governs group formation and operation. Division 54 governs branches. The gst-group-agent automates the consolidation, but it cannot correct a structurally broken group. This chapter covers both divisions in depth, shows how the agent routes transactions, and works through four scenarios drawn from Metro Financial Services Ltd and its subsidiaries.</p>
+
+  <hr />
+
+  <h3 id="10.1">1. GST Grouping — Division 48 GSTA</h3>
+
+  <p>Division 48 of the GSTA 1999 establishes the framework for GST groups. The division allows two or more companies that are sufficiently commonly owned to elect to be treated as a single entity for GST purposes. The election is voluntary. Once made, it governs every GST obligation of every group member until a member exits or the group is dissolved.</p>
+
+  <h4>1.1 Eligibility — 90% Common Ownership</h4>
+
+  <p>The ownership threshold is 90% of voting interests, not 50% and not 75%. The GSTA sets this at s48-10. Two companies are eligible to form a group if one holds at least 90% of the voting interests in the other, or if a third entity holds at least 90% of the voting interests in both. Indirect holdings count — the agent traces the ownership chain through interposed entities.</p>
+
+  <p>Both companies must be registered for GST. An entity that is not registered cannot join a GST group — s48-10(1)(c) GSTA. Both must be companies within the meaning of the Corporations Act 2001, or be eligible entities as specified in s48-10(1)(a). A partnership, trust or individual can be a member only if it satisfies the requirements specified in the regulations (s48-10(1)(a)(ii) GSTA) — the company path is the standard one; verify non-company eligibility against the regulations as at the relevant date.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Requirement</th>
+        <th>Statutory basis</th>
+        <th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>90% voting interest threshold</td>
+        <td>s48-10(1)(b) GSTA</td>
+        <td>Direct or indirect. Agent traces chain.</td>
+      </tr>
+      <tr>
+        <td>Both entities registered for GST</td>
+        <td>s48-10(1)(c) GSTA</td>
+        <td>Each member must hold its own ABN at time of joining</td>
+      </tr>
+      <tr>
+        <td>Both entities must be companies (or eligible)</td>
+        <td>s48-10(1)(a) GSTA</td>
+        <td>Trusts, partnerships and individuals only if regulation requirements met — s48-10(1)(a)(ii)</td>
+      </tr>
+      <tr>
+        <td>Same tax period basis</td>
+        <td>s48-10(1)(d) GSTA</td>
+        <td>Group uses the representative member's tax period</td>
+      </tr>
+      <tr>
+        <td>Same accounting basis</td>
+        <td>s48-10(1)(e) GSTA</td>
+        <td>Members account on the same basis (cash or accruals)</td>
+      </tr>
+      <tr>
+        <td>ATO notification required</td>
+        <td>Formation: s48-5(1)(c) GSTA; membership/representative changes: s48-70 GSTA</td>
+        <td>Formation, additions, exits — all must be notified</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h4>1.2 What Grouping Achieves</h4>
+
+  <p>Once formed, the group is treated as a single entity for GST purposes — s48-40 GSTA. That single entity is the representative member. Every taxable supply made by a group member is treated as made by the representative member. Every creditable acquisition made by a group member is treated as made by the representative member. The ITC engine computes credits against the representative member's enterprise as a whole.</p>
+
+  <p>The practical effect is significant. A manufacturing company within the group that sells finished goods to a distribution company also within the group does not charge GST on that supply, does not issue a tax invoice, and does not claim an ITC on the other side. The supply is invisible to GST. Only supplies that cross the group boundary — to or from third parties — are subject to the normal GST rules.</p>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The invisibility of intra-group supplies is the primary reason corporate groups elect into Div 48. It eliminates the cash-flow drag of paying GST on inter-company invoices and waiting to recover it — potentially across different BAS periods. For groups with high-volume intercompany trading, the benefit is material. The compliance cost is also real: one BAS must capture everything, and the representative member bears the liability for the group's GST errors.</p>
+  </div>
+
+  <h3 id="10.2">2. The Representative Member</h3>
+
+  <p>Every GST group must have one representative member — nominated in the group formation application under s48-5(1)(d) GSTA. The representative member is the entity that accounts for the group's GST. It gives the group's GST returns (s48-60 GSTA — the other members need not give returns). It holds the liability. It receives any refunds. Every transaction in the group flows through the representative member's tax account with the ATO.</p>
+
+  <h4>2.1 Designation and the ABN</h4>
+
+  <p>The group nominates the representative member when notifying the ATO of group formation under s48-5(1)(c). The representative member's ABN is used for the group's BAS. The gst-group-agent stores the representative member's entity identifier and routes all consolidated output to that member's reporting profile.</p>
+
+  <p>The representative member is usually the parent company, but does not have to be. Any group member that is registered can be nominated. The choice is typically tax-administrative: the parent usually has the deepest integration with the accounting system, the largest staff, and the most direct relationship with the tax agent. In some structures, a holding company with minimal operational activity is a poor choice for representative member because its own accounting infrastructure is thin.</p>
+
+  <h4>2.2 Liability and the H1 Gate</h4>
+
+  <p>The representative member bears full GST liability for the group — s48-40 GSTA. If a subsidiary generates a GST shortfall, the representative member owes it. Note that group members are jointly and severally liable for the group's GST-related amounts (TAA 1953 Sch 1 s 444-90) — the representative member pays in practice, but membership is not a liability shield. This creates an internal credit and debit framework that is outside the scope of the GSTA — it is a matter of the group's own intercompany agreements. The agent does not model intercompany recharges; it consolidates for the BAS only.</p>
+
+  <p>Because the representative member lodges the single BAS for the entire group, the H1 gate applies at the point of lodgement. The BAS agent (or, in a human-reviewed workflow, the tax agent) must review the consolidated BAS before it is submitted to the ATO. The gst-group-agent routes the consolidated output to the H1 gate — it does not self-lodge.</p>
+
+  <div class="callout warning">
+    <p><strong>H1 Gate — BAS Lodgement:</strong> The gst-group-agent consolidates but never lodges. Giving a GST return for each tax period is a statutory obligation (GSTA s 31-5); lodging a BAS for a client for a fee is a BAS service that only a registered BAS agent or registered tax agent may provide (Tax Agent Services Act 2009). The consolidated BAS must pass the H1 gate — review by the bas-agent or a registered tax agent — before submission. The agent flags this on every output.</p>
+  </div>
+
+  <h4>2.3 Changing the Representative Member</h4>
+
+  <p>The group can change its representative member by notifying the ATO — s48-70(2) GSTA. The change takes effect from the date notified or the date the ATO determines. The gst-group-agent updates its routing table on confirmation of the ATO notification. Transactions after the change date route to the new representative member's profile. Transactions before the change date remain with the old representative member's account. The agent does not retroactively reattribute historical BAS data.</p>
+
+  <h3 id="10.3">3. Intra-Group Supplies — Ignored for GST</h3>
+
+  <p>This is the most operationally significant rule in Division 48. A supply made between two members of the same GST group is not a taxable supply — s48-40(2)(a) GSTA. It is not GST-free. It is not input-taxed. It is simply not a supply for GST purposes. It is ignored.</p>
+
+  <h4>3.1 What "Ignored" Means</h4>
+
+  <p>Ignoring an intra-group supply means:</p>
+
+  <ul>
+    <li>No GST is charged on the supply</li>
+    <li>No tax invoice is required (though one may be issued for commercial or accounting purposes)</li>
+    <li>No ITC is claimed on the acquisition side</li>
+    <li>The supply does not appear on the group's BAS as either G1 (total sales) or G10/G11 (acquisitions)</li>
+  </ul>
+
+  <p>The gst-group-agent implements this by filtering every transaction in its consolidation step. It checks the supplier entity ID and the recipient entity ID against the group membership list. If both entities are current group members at the transaction date, the supply is flagged as intra-group and excluded from the consolidated BAS figures.</p>
+
+  <pre><code class="language-json">// gst-group-agent — intra-group filter output
+{
+  "transaction_id": "TXN-MFS-20260310-0041",
+  "supplier_entity": "MFS-Wholesale Pty Ltd",
+  "recipient_entity": "MFS-Retail Pty Ltd",
+  "supply_date": "2026-03-10",
+  "gross_amount": 55000.00,
+  "intra_group_check": {
+    "both_members_at_date": true,
+    "filter_result": "EXCLUDED",
+    "reason": "s48-40(2)(a) GSTA — intra-group supply ignored for GST"
+  },
+  "gst_consequence": "none — excluded from BAS consolidation"
+}</code></pre>
+
+  <h4>3.2 The Membership-Date Trap</h4>
+
+  <p>The filter checks membership at the transaction date, not the BAS date. A supply made between two entities before one of them joined the group is not intra-group — it is an ordinary supply subject to the normal GST rules. The gst-group-agent maintains an effective-date membership list and applies it per transaction. This is not optional. If the agent uses current membership rather than membership at the transaction date, it will incorrectly exclude pre-joining supplies from the third-party GST calculation.</p>
+
+  <div class="callout warning">
+    <p><strong>Membership-Date Trap:</strong> Supplies made before an entity joins the group are not intra-group supplies. They remain the individual entity's GST liability and must be included in that entity's BAS for the period in which they fall. The gst-group-agent flags any transaction dated before the joining entity's effective group membership date and routes it to the individual entity's ledger for separate treatment.</p>
+  </div>
+
+  <h4>3.3 Why the ITC Symmetry Still Works</h4>
+
+  <p>A concern sometimes raised is whether ignoring intra-group supplies means the group loses ITCs. It does not. The group, treated as a single entity, makes acquisitions from third parties and is entitled to ITCs on those acquisitions to the extent they are used in making taxable supplies — s11-5 GSTA. The ITC engine computes the group's entitlement based on the group's overall taxable versus non-taxable supply mix. Intra-group transactions are invisible on both sides, so they do not distort the group's taxable purpose fraction.</p>
+
+  <h3 id="10.4">4. Adding and Removing Group Members</h3>
+
+  <p>The group is not static. Acquisitions, disposals, and restructures change the composition. Division 48 provides for this, but requires ATO notification at every step.</p>
+
+  <h4>4.1 Adding a Member</h4>
+
+  <p>When a new entity becomes 90% commonly owned with the group parent and is registered for GST, it is eligible to join. To join, the group must notify the ATO — s48-70(1) GSTA. The entity joins from the date nominated in the notification (or a date the ATO determines). From that date, its supplies to and from other group members are intra-group. Its supplies to and from third parties are consolidated into the representative member's BAS.</p>
+
+  <p>The gst-group-agent triggers a membership-change event when the group's ownership data shows a new eligible entity. It does not automatically add the entity. It flags the eligibility, generates the ATO notification draft, and routes to H1 — the tax agent or BAS agent confirms the notification before it is submitted.</p>
+
+  <pre><code class="language-json">// gst-group-agent — new member eligibility event
+{
+  "event_type": "MEMBERSHIP_CHANGE_ELIGIBLE",
+  "candidate_entity": "MFS-Digital Pty Ltd",
+  "abn": "XX XXX XXX XXX",
+  "voting_interest_held_by": "Metro Financial Services Ltd",
+  "voting_interest_pct": 100,
+  "gst_registered": true,
+  "eligible_from": "2026-04-01",
+  "action_required": "ATO notification — s48-70 GSTA",
+  "gate": "H1 — tax agent or BAS agent to submit notification",
+  "draft_notification": "ATO_GST_Group_Addition_MFS-Digital_20260401.pdf"
+}</code></pre>
+
+  <h4>4.2 Removing a Member</h4>
+
+  <p>A member leaves the group when it is sold, ceases to meet the 90% ownership threshold, deregisters for GST, or voluntarily exits. The exit must be notified to the ATO — s48-70(3) GSTA. In addition, the representative member must notify the Commissioner within 21 days when a member stops satisfying the membership requirements (s48-7(3)-(4) GSTA). From the exit date, the departing entity is an independent GST registrant. It lodges its own BAS. Supplies between it and the former group members are now third-party supplies subject to normal GST rules.</p>
+
+  <p>The gst-group-agent flags exit events. It stops filtering that entity's transactions as intra-group from the exit date. It generates the ATO exit notification draft and routes to H1. It does not attempt to reconstruct the departing entity's standalone GST history — that is an accounting task outside the agent's scope.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Event</th>
+        <th>Statutory obligation</th>
+        <th>Agent action</th>
+        <th>Gate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>New eligible entity</td>
+        <td>s48-70(1) GSTA — notify ATO</td>
+        <td>Flags eligibility, drafts notification</td>
+        <td>H1 — tax/BAS agent submits</td>
+      </tr>
+      <tr>
+        <td>Entity exits (sale/ownership drop)</td>
+        <td>s48-70(3) GSTA — notify ATO</td>
+        <td>Flags exit, drafts notification, updates membership list</td>
+        <td>H1 — tax/BAS agent submits</td>
+      </tr>
+      <tr>
+        <td>Change of representative member</td>
+        <td>s48-70(2) GSTA — notify ATO</td>
+        <td>Updates routing table from confirmed effective date</td>
+        <td>H1 — tax/BAS agent submits</td>
+      </tr>
+      <tr>
+        <td>Group dissolved</td>
+        <td>s48-70(4) GSTA — notify ATO</td>
+        <td>Archives group ledger, routes all entities to individual BAS mode</td>
+        <td>H1 — tax/BAS agent submits</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 id="10.5">5. GST Branches — Division 54 GSTA</h3>
+
+  <p>Division 54 is a less-used but important provision. It allows a branch of a registered entity to register separately for GST where the branch carries on a distinct business activity with a separate accounting system — s54-5 GSTA. The branch is not a separate legal entity. It remains part of the registered entity. But for GST purposes, it is treated as if it were a separate registered entity.</p>
+
+  <h4>5.1 Why Use a Branch Registration?</h4>
+
+  <p>Branch registration is useful where a single legal entity has divisions with fundamentally different supply mixes. A bank, for example, might have a retail lending division (making input-taxed financial supplies) and a funds management division (making a mix of taxable and input-taxed supplies). Branch registration allows each division to have its own BAS, its own ITC calculation, and its own taxable purpose fraction. This avoids the dilution effect that occurs when a division with a high taxable purpose fraction is averaged with a division that is predominantly input-taxed.</p>
+
+  <p>Div 54 registration is less common than Div 48 grouping. It is more operationally complex to maintain. Each branch needs a separate accounting system and a separate BAS. The registered entity bears the liability for all branch BAS obligations. The branch's ABN is the parent entity's ABN — branches do not have separate ABNs.</p>
+
+  <h4>5.2 Branch vs. Group — When to Use Each</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Feature</th>
+        <th>GST Group (Div 48)</th>
+        <th>GST Branch (Div 54)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Legal entities</td>
+        <td>Multiple separate companies</td>
+        <td>Single entity, multiple divisions</td>
+      </tr>
+      <tr>
+        <td>Intra-entity supplies</td>
+        <td>Ignored (between group members)</td>
+        <td>May be subject to GST between branches</td>
+      </tr>
+      <tr>
+        <td>BAS</td>
+        <td>Single BAS via representative member</td>
+        <td>Separate BAS per branch</td>
+      </tr>
+      <tr>
+        <td>ITC calculation</td>
+        <td>Group-wide taxable purpose fraction</td>
+        <td>Per-branch taxable purpose fraction</td>
+      </tr>
+      <tr>
+        <td>Primary use case</td>
+        <td>Corporate groups with intercompany trading</td>
+        <td>Single entity with distinct business activities</td>
+      </tr>
+      <tr>
+        <td>Complexity</td>
+        <td>Formation and exit notifications; single BAS</td>
+        <td>Separate accounting per branch; multiple BAS</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> In practice, most corporate clients I see use Div 48 grouping rather than Div 54 branches. Grouping collapses compliance to a single BAS and a single ITC calculation. Branches multiply BAS obligations. The main scenario where Div 54 makes sense is a single-entity financial institution where different divisions have radically different taxable purpose fractions and the dilution effect of a group-wide fraction would materially understate the ITC entitlement of the high-taxable-purpose division.</p>
+  </div>
+
+  <h3 id="10.6">6. The gst-group-agent — Group BAS Consolidation</h3>
+
+  <p>The gst-group-agent is the operational core of the agentic GST group system. It does five things: it maintains the group membership list with effective dates; it classifies every transaction as intra-group or external; it routes external transactions to the ITC engine for computation; it consolidates the output into the representative member's BAS draft; and it routes the draft BAS to the H1 gate. It does not compute figures itself. It does not lodge. It does not determine taxable purpose fractions.</p>
+
+  <h4>6.1 Architecture and Agent Handoffs</h4>
+
+  <pre><code class="language-text">gst-orchestrator
+  └── gst-group-agent
+        ├── membership-checker (queries effective-date group register)
+        ├── intra-group-filter (excludes s48-40 transactions)
+        ├── itc-engine (called for every external transaction)
+        │     └── returns: GST amount, ITC entitlement, statutory basis
+        ├── bas-consolidator (assembles BAS fields for representative member)
+        └── H1 gate (routes consolidated BAS draft to bas-agent or tax agent)</code></pre>
+
+  <p>The gst-orchestrator dispatches the gst-group-agent at the start of each BAS period. The agent does not run continuously — it is period-triggered. The orchestrator passes the period start date, period end date, and group identifier. The agent pulls all transactions from the accounting ledger for that period and processes them in the sequence above.</p>
+
+  <h4>6.2 ITC Engine Integration</h4>
+
+  <p>The gst-group-agent calls the ITC engine once for each external transaction — or in batch mode, once per transaction class within the period. The engine owns the GST figure. DETERMINISM-FIRST: the agent does not compute GST amounts, estimate ITC entitlements, or apply taxable purpose fractions. Those computations belong to the engine. The agent's role is to supply the correct inputs and correctly route the outputs.</p>
+
+  <pre><code class="language-json">// ITC engine call — gst-group-agent passes consolidated external transactions
+{
+  "engine_call": "itc-engine.compute_group_period",
+  "inputs": {
+    "group_id": "MFS-Group-001",
+    "representative_member_abn": "XX XXX XXX XXX",
+    "period": { "start": "2026-04-01", "end": "2026-06-30" },
+    "taxable_supplies": 4250000.00,
+    "gst_free_supplies": 380000.00,
+    "input_taxed_supplies": 920000.00,
+    "creditable_acquisitions_total": 2100000.00,
+    "acquisitions_for_input_taxed": 310000.00,
+    "intra_group_excluded": 1650000.00
+  },
+  "engine_outputs": {
+    "gst_on_taxable_supplies": 425000.00,
+    "itc_entitlement": 162727.27,
+    "taxable_purpose_fraction": 0.8342,
+    "fraction_derivation": "(taxable 4,250,000 + GST-free 380,000) ÷ total 5,550,000",
+    "net_gst_payable": 262272.73,
+    "statutory_basis": "s9-70, s11-25, s48-40 GSTA"
+  }
+}</code></pre>
+
+  <p>The figure 162,727.27 is the engine's output. It is 1/11th of the creditable acquisitions excluding the acquisitions relating to input-taxed supplies (($2,100,000 − $310,000) ÷ 11). The agent does not derive this figure independently — it passes the engine's output directly to the BAS consolidator.</p>
+
+  <hr />
+
+  <h3 id="10.7">Worked Examples</h3>
+
+  <div class="callout example">
+    <p><strong>Assumed-fact illustration.</strong> Metro Financial Services Ltd, Angela (CFO), Chloe (Tax Manager), James (senior BAS agent) are fictional. All figures are illustrative only. Statutory references as at June 2026 — verify before relying.</p>
+  </div>
+
+  <h4>Example 1 — Group Formation and the First Consolidated BAS</h4>
+
+  <p>Metro Financial Services Ltd (MFS Ltd) is the parent company. It holds 100% of MFS-Wholesale Pty Ltd and 100% of MFS-Retail Pty Ltd. Angela, CFO, decides to form a GST group for the quarter ending 30 June 2026. All three entities are registered for GST.</p>
+
+  <p>The gst-orchestrator is invoked with the group formation parameters. It dispatches the gst-group-agent.</p>
+
+  <pre><code class="language-json">// gst-group-agent invocation — group formation and first BAS
+{
+  "agent": "gst-group-agent",
+  "trigger": "group_formation_and_period_consolidation",
+  "group_id": "MFS-Group-001",
+  "representative_member": {
+    "entity": "Metro Financial Services Ltd",
+    "abn": "XX XXX XXX XXX",
+    "effective_from": "2026-04-01"
+  },
+  "members": [
+    { "entity": "MFS-Wholesale Pty Ltd", "effective_from": "2026-04-01" },
+    { "entity": "MFS-Retail Pty Ltd", "effective_from": "2026-04-01" }
+  ],
+  "period": { "start": "2026-04-01", "end": "2026-06-30" },
+  "ato_notification_status": "lodged_2026-03-28"
+}</code></pre>
+
+  <p>The agent runs the intra-group filter. It identifies 47 transactions between MFS-Wholesale and MFS-Retail totalling $1,650,000. All are dated after 1 April 2026 — the group formation date. All are excluded under s48-40(2)(a) GSTA. The remaining external transactions are passed to the ITC engine.</p>
+
+  <pre><code class="language-json">// ITC engine output — first consolidated BAS
+{
+  "representative_member": "Metro Financial Services Ltd",
+  "period": "Q4 FY2026",
+  "gst_on_sales": 425000.00,
+  "itc_entitlement": 162727.27,
+  "net_amount": 262272.73,
+  "intra_group_excluded": 1650000.00,
+  "gate": "H1 — routed to bas-agent for review before lodgement",
+  "statutory_basis": "s48-40, s9-70, s11-25 GSTA"
+}</code></pre>
+
+  <p>The consolidated BAS draft is routed to Chloe (Tax Manager) via the H1 gate — the bas-agent flags it for her review before James lodges it. James confirms the ATO notification of group formation was received. The name gate fires: lodgement requires James's authorisation as registered BAS agent.</p>
+
+  <p><strong>What this illustrates:</strong> Group formation requires ATO notification before the group's first BAS period. The agent consolidates but does not lodge — the H1 gate routes the draft to a named human (Chloe for review, James for lodgement). The ITC engine owns the figure of $262,272.73; the agent passes it through without recomputation.</p>
+
+  <hr />
+
+  <h4>Example 2 — Intra-Group Supply Incorrectly Invoiced with GST</h4>
+
+  <p>MFS-Wholesale Pty Ltd raises an invoice to MFS-Retail Pty Ltd for $110,000 (including $10,000 GST) for a stock transfer on 15 May 2026. Both entities are group members. MFS-Retail's accounts payable team records the invoice and claims the $10,000 as an ITC.</p>
+
+  <p>The gst-group-agent detects the anomaly during consolidation. The transaction passes the membership-date check (both entities were members on 15 May 2026). The intra-group filter flags it as excluded. But the ITC engine's input feed shows the $10,000 ITC in MFS-Retail's acquisition data.</p>
+
+  <pre><code class="language-json">// gst-group-agent — anomaly detection output
+{
+  "transaction_id": "TXN-MFSW-20260515-0089",
+  "supplier": "MFS-Wholesale Pty Ltd",
+  "recipient": "MFS-Retail Pty Ltd",
+  "invoice_amount": 110000.00,
+  "gst_on_invoice": 10000.00,
+  "intra_group_check": {
+    "both_members_at_date": true,
+    "filter_result": "EXCLUDED"
+  },
+  "anomaly": {
+    "type": "ITC_CLAIMED_ON_INTRA_GROUP_SUPPLY",
+    "itc_amount": 10000.00,
+    "action": "REMOVE_FROM_CREDITABLE_ACQUISITIONS",
+    "reason": "s48-40(2)(a) GSTA — intra-group supply is not a creditable acquisition",
+    "gate": "H1 — flag to Chloe for accounts correction before BAS lodgement"
+  }
+}</code></pre>
+
+  <p>The agent removes the $10,000 from the ITC input and flags the anomaly to the H1 gate. Chloe is notified. She instructs accounts payable to reverse the ITC claim and to re-issue the inter-company invoice without GST notation (or with a clear "intra-group — no GST" notation). The corrected transaction data is passed to the ITC engine for the final BAS computation.</p>
+
+  <p><strong>What this illustrates:</strong> The intra-group filter catches GST incorrectly invoiced between group members. The agent does not correct the accounts — it flags the anomaly and routes to H1. The ITC engine receives clean inputs only after the human correction is confirmed. This prevents a $10,000 ITC overclaim from flowing into the lodged BAS.</p>
+
+  <hr />
+
+  <h4>Example 3 — New Member Joins Mid-Period</h4>
+
+  <p>On 1 May 2026, Metro Financial Services Ltd acquires 100% of MFS-Digital Pty Ltd. MFS-Digital is GST-registered. It is eligible to join the group from the acquisition date. Angela instructs Chloe to notify the ATO and add MFS-Digital to the group from 1 May 2026.</p>
+
+  <p>The gst-group-agent processes the April–June 2026 BAS period. MFS-Digital's transactions from 1 May 2026 onwards are subject to the intra-group filter. MFS-Digital's transactions from 1 April 2026 to 30 April 2026 — before it joined — are not intra-group. They are MFS-Digital's standalone GST transactions for that sub-period.</p>
+
+  <pre><code class="language-json">// gst-group-agent — split-period membership handling
+{
+  "entity": "MFS-Digital Pty Ltd",
+  "group_membership_from": "2026-05-01",
+  "period": { "start": "2026-04-01", "end": "2026-06-30" },
+  "pre_joining_transactions": {
+    "period": "2026-04-01 to 2026-04-30",
+    "treatment": "STANDALONE — individual entity BAS",
+    "taxable_supplies": 85000.00,
+    "gst_payable": 7727.27,
+    "creditable_acquisitions": 42000.00,
+    "itc_entitlement": 3818.18,
+    "net_amount": 3909.09,
+    "note": "MFS-Digital lodges separate BAS for April 2026 sub-period — H1 gate applies"
+  },
+  "post_joining_transactions": {
+    "period": "2026-05-01 to 2026-06-30",
+    "treatment": "CONSOLIDATED — included in MFS Group BAS",
+    "external_taxable_supplies": 178000.00,
+    "intra_group_excluded": 240000.00
+  }
+}</code></pre>
+
+  <p>The H1 gate fires twice: once for MFS-Digital's standalone April sub-period BAS, and once for the consolidated group BAS for the full quarter. James lodges both. The name gate applies to each lodgement separately — James confirms each before submission.</p>
+
+  <p><strong>What this illustrates:</strong> A new member joining mid-period creates a split-period obligation. Pre-joining transactions are the new entity's standalone GST responsibility. The gst-group-agent applies the membership-date test to every transaction — it does not assume group membership applies from the start of the BAS period. The H1 gate fires for each separate BAS lodgement.</p>
+
+  <hr />
+
+  <h4>Example 4 — GST Branch Registration for MFS-Digital's Distinct Activity</h4>
+
+  <p>After joining the group, MFS-Digital Pty Ltd begins a new activity: financial advice services that are input-taxed financial supplies under Div 40 GSTA. Its software division remains predominantly taxable. Angela and Chloe assess whether MFS-Digital should register separately as a GST branch under Div 54, rather than having its input-taxed financial advice income dilute the group's overall taxable purpose fraction.</p>
+
+  <p>James runs the analysis using the itc-engine's branch-vs-group modeller. The engine compares two scenarios: (A) financial advice included in the group BAS, diluting the group's taxable purpose fraction; (B) financial advice hived off to a Div 54 branch with its own lower fraction, leaving the group's fraction higher.</p>
+
+  <pre><code class="language-json">// itc-engine — branch vs group modeller output
+{
+  "scenario_A": {
+    "label": "Financial advice included in group BAS",
+    "group_taxable_purpose_fraction": 0.712,
+    "group_itc_entitlement": 149520.00,
+    "method": "GSTA s48-40 group consolidation"
+  },
+  "scenario_B": {
+    "label": "Financial advice as Div 54 branch",
+    "group_taxable_purpose_fraction_excl_branch": 0.891,
+    "group_itc_entitlement_excl_branch": 187110.00,
+    "branch_taxable_purpose_fraction": 0.115,
+    "branch_itc_entitlement": 4830.00,
+    "total_itc_entitlement": 191940.00,
+    "method": "GSTA s54-5 branch, s11-25 apportionment"
+  },
+  "difference": 42420.00,
+  "recommendation": "Scenario B produces $42,420 higher ITC entitlement — refer to tax agent for Div 54 election assessment",
+  "gate": "H1 — Chloe and James to assess Div 54 eligibility and ATO notification before election"
+}</code></pre>
+
+  <p>The engine produces the figure. The recommendation is flagged to H1: Chloe and James must assess whether MFS-Digital's financial advice division meets the Div 54 eligibility criteria — distinct business activity, separate accounting system — before electing. The agent does not elect; it models and routes.</p>
+
+  <p><strong>What this illustrates:</strong> The ITC engine can model the financial impact of a Div 54 branch election versus group consolidation. The output is a decision-support figure, not an instruction. The H1 gate routes the analysis to the tax agent for professional assessment of eligibility and the ATO notification process. DETERMINISM-FIRST applies: the $42,420 difference is the engine's output; the decision is human.</p>
+
+  <hr />
+
+  <h3 id="10.8">7. Common Errors and the Agent's Error-Handling Logic</h3>
+
+  <p>GST groups generate a characteristic set of errors. The gst-group-agent is designed to detect and route each of them — not to resolve them autonomously.</p>
+
+  <h4>7.1 Stale Membership List</h4>
+
+  <p>If the group's membership register is not updated when an entity is sold or ceases to meet the 90% threshold, the agent will incorrectly exclude that entity's transactions from third-party GST. The agent cross-checks the ownership data against the membership register at each BAS period start. If it detects a mismatch — an entity on the membership list with an ownership percentage below 90%, or an entity sold but not notified to the ATO — it raises a MEMBERSHIP_STALE error and routes to H1 before proceeding with consolidation.</p>
+
+  <pre><code class="language-json">// gst-group-agent — stale membership error
+{
+  "error_code": "MEMBERSHIP_STALE",
+  "entity": "MFS-Regional Pty Ltd",
+  "current_ownership_pct": 72,
+  "threshold_required": 90,
+  "last_ato_notification": "2024-07-01",
+  "action_required": "ATO exit notification — s48-70(3) GSTA",
+  "gate": "H1 — Chloe to confirm exit date and submit ATO notification before BAS proceeds"
+}</code></pre>
+
+  <h4>7.2 Missing ATO Notification</h4>
+
+  <p>A group that has added or removed a member without notifying the ATO has a structural compliance gap. The agent detects this by comparing its internal membership-change log against the ATO notification audit trail. Where a change has no corresponding notification, it raises a NOTIFICATION_MISSING error. The BAS consolidation does not proceed until the H1 gate is cleared — the tax agent must confirm whether the late notification has been lodged and whether the ATO has accepted it.</p>
+
+  <h4>7.3 GST on Intra-Group Supplies Already Remitted</h4>
+
+  <p>In the transition period when a group forms, some entities may have already remitted GST on supplies to other now-group-members. The agent flags these as PRE-GROUP-GST-REMITTED anomalies. The resolution — typically an amendment to prior BAS periods — is a tax agent task, not an agent task. The gst-group-agent compiles the anomaly list and routes it to H1.</p>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The most expensive GST group errors are the quiet ones — an entity that should have been removed from the group two years ago, still on the membership list, still having its external GST supplies excluded from the BAS. The gst-group-agent's ownership cross-check at each period start is the primary safeguard. Run it before every consolidation, not just at formation. A stale membership list is a compliance time-bomb.</p>
+  </div>
+
+  <h3 id="10.9">8. Reporting and Audit Trail</h3>
+
+  <p>The gst-group-agent produces a period report for every BAS cycle. The report is not the BAS — it is the supporting workpaper. It itemises: the membership list at period start and end, the intra-group transactions excluded, the external transactions included, the ITC engine's outputs, the anomalies detected, and the H1 gate log. The report is stored in the group's compliance vault and forms part of the tax agent's working papers.</p>
+
+  <pre><code class="language-json">// gst-group-agent — period report summary
+{
+  "group_id": "MFS-Group-001",
+  "period": "Q4 FY2026",
+  "report_date": "2026-07-02",
+  "membership_at_period_start": ["Metro Financial Services Ltd", "MFS-Wholesale Pty Ltd", "MFS-Retail Pty Ltd"],
+  "membership_changes_in_period": [
+    { "entity": "MFS-Digital Pty Ltd", "event": "JOINED", "effective": "2026-05-01" }
+  ],
+  "intra_group_excluded": {
+    "transaction_count": 47,
+    "total_value": 1650000.00
+  },
+  "external_transactions": {
+    "taxable_supplies": 4428000.00,
+    "gst_free_supplies": 380000.00,
+    "input_taxed_supplies": 920000.00,
+    "creditable_acquisitions": 1856000.00,
+    "note": "group figures include MFS-Digital's post-joining transactions (1 May - 30 Jun) only — its standalone April sub-period is lodged on MFS-Digital's own BAS"
+  },
+  "itc_engine_outputs": {
+    "gst_on_sales": 442800.00,
+    "itc_entitlement": 168727.27,
+    "net_gst_payable": 274072.73
+  },
+  "anomalies_detected": 1,
+  "anomalies": [
+    {
+      "id": "TXN-MFSW-20260515-0089",
+      "type": "ITC_CLAIMED_ON_INTRA_GROUP_SUPPLY",
+      "resolved": true,
+      "resolution": "ITC reversed, invoice re-issued — Chloe confirmed 2026-06-28"
+    }
+  ],
+  "h1_gate_log": {
+    "draft_routed_to": "Chloe — Tax Manager",
+    "review_completed": "2026-07-01",
+    "lodgement_authorised_by": "James — BAS Agent",
+    "lodgement_date": "2026-07-02"
+  }
+}</code></pre>
+
+  <p>This report is the agent's accountability output. It shows exactly what was excluded, why, what anomalies were found, and who reviewed and lodged. If the ATO queries the group's BAS, this report is the first document the tax agent reaches for.</p>
+
+  <h3 id="10.10">9. Key Rules — GST Groups and Branches</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Rule</th>
+        <th>Statutory basis</th>
+        <th>Agent behaviour</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>90% ownership threshold for group eligibility</td>
+        <td>s48-10(1)(b) GSTA</td>
+        <td>Ownership cross-check at each period start</td>
+      </tr>
+      <tr>
+        <td>Intra-group supplies are ignored for GST</td>
+        <td>s48-40(2)(a) GSTA</td>
+        <td>Intra-group filter applied per transaction, by membership date</td>
+      </tr>
+      <tr>
+        <td>Representative member lodges one BAS for the group</td>
+        <td>s48-5(1)(d), s48-60 GSTA</td>
+        <td>Consolidation routed to representative member's profile; H1 gate fires</td>
+      </tr>
+      <tr>
+        <td>ATO notification required for all membership changes</td>
+        <td>s48-70 GSTA; 21-day notice when a member stops satisfying requirements — s48-7(3)-(4)</td>
+        <td>Agent drafts notification and routes to H1 — does not self-notify ATO</td>
+      </tr>
+      <tr>
+        <td>Pre-joining supplies are NOT intra-group</td>
+        <td>s48-40 GSTA (by implication)</td>
+        <td>Membership-date test applied per transaction</td>
+      </tr>
+      <tr>
+        <td>Branch registration for distinct activity</td>
+        <td>s54-5 GSTA</td>
+        <td>Branch vs group modelling available; election routed to H1</td>
+      </tr>
+      <tr>
+        <td>ITC engine owns all figures</td>
+        <td>DETERMINISM-FIRST</td>
+        <td>Agent passes inputs; engine returns figures; agent routes output</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 id="10.11">10. Practical Checklist — Setting Up a GST Group</h3>
+
+  <p>This checklist is for the tax agent or BAS agent working with the gst-group-agent to establish a new GST group.</p>
+
+  <ol>
+    <li>Confirm 90% voting interest threshold — run ownership chain analysis, including indirect holdings.</li>
+    <li>Confirm all candidate members are registered for GST and hold active ABNs.</li>
+    <li>Select the representative member — typically the parent, but assess accounting infrastructure.</li>
+    <li>Confirm all members use the same BAS reporting period (or will align to the representative member's period from the group date).</li>
+    <li>Notify the ATO — formation under s48-5(1)(c) GSTA — before the group's first BAS period. The agent drafts the notification; the tax agent submits it.</li>
+    <li>Update intercompany invoice procedures — intra-group invoices should not show GST.</li>
+    <li>Configure the gst-group-agent with the group ID, representative member ABN, member list with effective dates, and accounting system API credentials.</li>
+    <li>Run a test consolidation for the prior period to validate the intra-group filter and ITC engine outputs before the group goes live.</li>
+    <li>Establish the H1 gate workflow — identify the reviewing tax agent and the lodging BAS agent, and configure the agent's routing table.</li>
+    <li>Schedule the ownership cross-check to run at each period start — do not rely on ad-hoc updates to the membership list.</li>
+  </ol>
+
+  <div class="callout warning">
+    <p><strong>GSTA-GOVERNS:</strong> All group formation, operation, and exit rules in this chapter derive from Division 48 GSTA 1999. Branch rules derive from Division 54 GSTA 1999. ATO notification obligations derive from s48-70 GSTA. Thresholds and procedures cited as at June 2026 — verify against the GSTA as in force at the relevant date before relying.</p>
+  </div>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 11 covers the Business Activity Statement — BAS fields, the G1 to G20 framework, BAS lodgement obligations, and how the bas-agent constructs and validates the BAS before routing to the H1 gate.</p>
+  </div>
+
+</section>

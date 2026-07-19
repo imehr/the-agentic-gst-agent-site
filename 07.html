@@ -1,0 +1,739 @@
+<section class="content" id="chapter-07">
+  <h2 class="section-title"><span class="num">07</span> GST and Property — New Residential, Commercial, and the Going Concern Exemption</h2>
+  <p class="section-en">New residential premises, commercial property, the going concern exemption under s38-325, and the property-agent</p>
+  <p class="section-intro">Property is where GST classification errors are most expensive. A single mis-classification on a $2 million commercial sale does not produce a $20,000 rounding error — it produces a $181,818 GST shortfall or a fraudulent ITC claim. The stakes are high enough that I run every property supply through the property-agent before any figure reaches the ITC engine, and I never let a going concern deal proceed without H3 clearance. This chapter maps three supply types — new residential, existing residential, and commercial — onto their statutory treatment, then walks through the going concern exemption under s38-325 in full. The property-agent handles the classification. The ITC engine owns every dollar. The practitioner signs every going concern statement.</p>
+
+  <hr />
+
+  <h3 id="07.1">New Residential Premises — Taxable Supply</h3>
+
+  <p>The sale of new residential premises is a taxable supply under s9-5 of the GSTA 1999. All five conditions of s9-5 must be satisfied: a supply is made, for consideration, connected with Australia, by a registered entity, in the course or furtherance of an enterprise. For a developer selling off-plan units or a builder selling freshly completed homes, those five conditions are almost always met. The GST consequence is significant: the vendor must remit GST of 1/11th of the GST-inclusive sale price, and the purchaser — if registered and acquiring for a creditable purpose — may claim an ITC of 1/11th of the GST-inclusive price.</p>
+
+  <p>The GSTA defines new residential premises in s40-75. Premises are new residential premises if they have not previously been sold as residential premises, or if they have been created through substantial renovations. The "previously sold" test is binary — not time-based. A property may be ten years old and still qualify as new residential premises if it has never been sold. Verify the definition against s40-75 and current ATO guidance before relying.</p>
+
+  <p>Where the vendor elects the margin scheme under Division 75, the GST calculation changes. The GST is 1/11 of the margin — not 1/11th of the sale price. The margin scheme interacts with the new residential supply classification; the vendor still makes a taxable supply, but the GST figure is computed differently. Chapter 08 covers the margin scheme in full.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The "new residential" classification is one of the most litigated in Australian GST. The substantial renovation trap catches developers who refurbish older stock and assume the input-taxed treatment applies. It does not. If there is any doubt about whether premises are new or substantially renovated, the supply-classifier-agent routes to AMBER and the matter goes to H3. I will not let a developer remit zero GST on a renovation sale without a practitioner sign-off on the classification.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Premises type</th>
+        <th>GSTA basis</th>
+        <th>GST treatment</th>
+        <th>ITC on inputs</th>
+        <th>Verify?</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>New residential (never previously sold)</td>
+        <td>s9-5 / s40-75 GSTA</td>
+        <td>Taxable — GST = 1/11th sale price (or margin ÷ 11 if margin scheme elected)</td>
+        <td>Yes — full creditable acquisition</td>
+        <td>Verify s40-75 and ATO guidance as at June 2026</td>
+      </tr>
+      <tr>
+        <td>Substantially renovated residential</td>
+        <td>s9-5 / s40-75(1)(b) GSTA</td>
+        <td>Taxable — treated as new residential premises</td>
+        <td>Yes — if acquired for creditable purpose</td>
+        <td>Verify renovation threshold — ATO guidance applies</td>
+      </tr>
+      <tr>
+        <td>Existing residential (second-hand)</td>
+        <td>Subdiv 40-B GSTA</td>
+        <td>Input-taxed — no GST on supply</td>
+        <td>No — no ITC on related inputs</td>
+        <td>Verify supply is not new residential under s40-75</td>
+      </tr>
+      <tr>
+        <td>Commercial property</td>
+        <td>s9-5 GSTA</td>
+        <td>Taxable — GST = 1/11th sale price (or margin ÷ 11 if margin scheme elected)</td>
+        <td>Yes — if acquired for creditable purpose</td>
+        <td>Verify all five s9-5 conditions are met</td>
+      </tr>
+      <tr>
+        <td>Going concern (commercial)</td>
+        <td>s38-325 GSTA</td>
+        <td>GST-free — if all five statutory limbs satisfied (incl. written agreement)</td>
+        <td>Yes — GST-free allows ITC on inputs</td>
+        <td>Verify all five statutory limbs; H3 required before proceeding</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="table-note">Current as at June 2026. Verify all classifications against the GSTA 1999 and current ATO public rulings before relying.</p>
+
+  <hr />
+
+  <h3 id="07.2">Existing Residential Premises — Input-Taxed</h3>
+
+  <p>The sale and lease of existing residential premises is input-taxed under Subdivision 40-B of the GSTA. Input-taxed means two things: no GST on the supply, and no ITC on the related inputs. This is the distinction that catches practitioners who treat input-taxed and GST-free as equivalent. They are not. Under GST-free treatment, the vendor still claims ITCs on the inputs used to make that supply. Under input-taxed treatment, those ITCs are denied.</p>
+
+  <p>Residential rent — the ongoing lease of a residential property for use as a dwelling — is input-taxed under s40-35 GSTA. Do not say "residential rent is GST-free." It is not. It is input-taxed. The landlord collects no GST on the rent, but also cannot claim ITCs on property management fees, maintenance costs, or repairs attributable to the residential rental activity. Where a property is used partly for residential rental and partly for another purpose, the ITC must be apportioned. Chapter 06 covers ITC apportionment in full.</p>
+
+  <p>The supply-classifier-agent flags all residential property supplies for a manual check on whether the premises are existing or new. The agent cannot determine renovation extent from a land title search alone. It drafts the classification workpaper, marks the supply GREEN for existing residential if no renovation flags are present, and routes to AMBER if any renovation indicator is detected in the transaction documents.</p>
+
+  <pre><code>  # supply-classifier-agent — residential premises check
+  supply_classifier_agent.classify({
+    supply_type: "real_property",
+    premises_class: "residential",
+    transaction: {
+      vendor: "Private vendor — individual",
+      property: "3BR house, Newtown NSW",
+      last_sale: "2011-03-15",
+      renovation_flag: false,
+      consideration_gst_inclusive: 1850000
+    }
+  })
+
+  # Output
+  {
+    "classification": "input-taxed",
+    "basis": "Subdiv 40-B GSTA — existing residential premises",
+    "gst_on_supply": 0,
+    "itc_on_inputs": "denied — no creditable purpose for residential rental inputs",
+    "status": "GREEN",
+    "gate": null,
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <p>When the classification returns GREEN — input-taxed, no renovation flag — the ITC engine records zero GST on the supply and zero ITC on the related inputs. No engine call is needed to compute a GST figure because there is no GST on an input-taxed supply. The engine still logs the provenance envelope so the workpaper is complete.</p>
+
+  <hr />
+
+  <h3 id="07.3">Commercial Property — Taxable Supply</h3>
+
+  <p>The sale and lease of commercial property is a taxable supply under s9-5 of the GSTA, provided all five conditions are met. Commercial property includes office buildings, retail tenancies, industrial warehouses, and any real property that is not residential. GST applies at 1/11 of the margin (if the margin scheme is elected) or 1/11th of the GST-inclusive consideration if no margin scheme election is made.</p>
+
+  <p>The purchaser of a commercial property who is registered for GST and acquiring the property for a creditable purpose — typically for use in making taxable or GST-free supplies — may claim an ITC. The ITC is 1/11th of the GST-inclusive purchase price, or zero if the margin scheme applies (the buyer under the margin scheme generally cannot claim an ITC on the margin scheme acquisition — Chapter 08 covers this).</p>
+
+  <p>Leasing commercial property also produces a taxable supply. The landlord remits GST of 1/11th of the rent (GST-inclusive), issues tax invoices to commercial tenants, and the tenants claim ITCs on the rent if the premises are used for a creditable purpose. Residential tenants cannot claim this ITC — residential rent is a private expense, not a creditable acquisition.</p>
+
+  <pre><code>  # property-agent — commercial lease classification
+  property_agent.classify({
+    supply_type: "real_property_lease",
+    premises_class: "commercial",
+    transaction: {
+      landlord: "Greenfield Construction Pty Ltd",
+      tenant: "Harbour Digital Pty Ltd",
+      property: "Level 4, 88 Pacific Highway, North Sydney NSW",
+      annual_rent_gst_inclusive: 220000,
+      term_months: 24
+    }
+  })
+
+  # Output
+  {
+    "classification": "taxable",
+    "basis": "s9-5 GSTA — commercial property lease",
+    "gst_on_supply": "1/11th of GST-inclusive rent",
+    "itc_available_to_tenant": true,
+    "status": "GREEN",
+    "gate": null,
+    "engine_call_required": true,
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <pre><code>  # itc-engine — commercial lease GST computation
+  itc_engine.compute({
+    supply_class: "taxable",
+    basis: "s9-5 GSTA",
+    gst_inclusive_consideration: 220000,
+    formula: "gst_inclusive / 11",
+    creditable_purpose: true
+  })
+
+  # Output
+  {
+    "gst_on_supply": 20000.00,
+    "itc_for_tenant": 20000.00,
+    "formula_applied": "220000 / 11 = 20000.00",
+    "noOverride": true,
+    "provenance": "itc-engine v2.4.1",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <p>The ITC engine owns the figure. The property-agent classifies the supply. The practitioner reviews the workpaper and lodges the BAS under the H1 gate.</p>
+
+  <hr />
+
+  <h3 id="07.4">Going Concern Exemption — s38-325 GSTA</h3>
+
+  <p>The going concern exemption under s38-325 of the GSTA classifies the sale of a business as a going concern as GST-free — but only if all five statutory limbs of s 38-325(1) and (2) are met. The exemption does not operate by default. It does not attach to the transaction automatically because the vendor says "going concern" in the heads of agreement. It requires the five limbs to be satisfied — including a written agreement that states the supply is of a going concern — and H3 practitioner review before the BAS is lodged.</p>
+
+  <p>The stakes of getting this wrong are asymmetric. If a vendor assumes the going concern exemption applies and does not remit GST, then the ATO later determines the exemption did not apply, the vendor is liable for GST on the full sale price — plus penalties and interest. On a $3 million business sale, that is a $272,727 GST liability materialising after settlement when the funds have long been distributed. I treat every going concern review as a critical path item.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The going concern exemption is structurally simple — five statutory limbs — but practically treacherous. I have seen deals proceed on a handshake understanding that the exemption applied, only to fail at limb four because the vendor retained the lease and did not transfer all the assets necessary to carry on the enterprise. The property-agent's going concern checklist is not bureaucracy. It is the minimum viable safeguard against a six-figure GST liability arriving at the worst possible time.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="07.5">The Five Statutory Limbs of s 38-325 — All Required</h3>
+
+  <p>Section 38-325 of the GSTA sets five statutory limbs across subsections (1) and (2), all of which must be satisfied before a supply can be classified as a going concern and treated as GST-free. All five must be satisfied. Satisfying four out of five does not produce a partial exemption. It produces a fully taxable supply.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Condition</th>
+        <th>Statutory basis</th>
+        <th>What it requires</th>
+        <th>Common failure mode</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1 — Consideration</td>
+        <td>s38-325(1)(a) GSTA</td>
+        <td>The supply is made for consideration</td>
+        <td>Nominal or no consideration — limb fails</td>
+      </tr>
+      <tr>
+        <td>2 — Recipient registered (or required)</td>
+        <td>s38-325(1)(b) GSTA</td>
+        <td>The purchaser (recipient) is registered for GST, or required to be registered, at the time of the supply</td>
+        <td>Purchaser is not registered at settlement — exemption fails; supply becomes taxable</td>
+      </tr>
+      <tr>
+        <td>3 — Written agreement</td>
+        <td>s38-325(1)(c) GSTA</td>
+        <td>Vendor and purchaser have agreed in writing that the supply is of a going concern</td>
+        <td>No going concern clause in the executed contract — exemption fails regardless of the parties' intention</td>
+      </tr>
+      <tr>
+        <td>4 — All things necessary supplied</td>
+        <td>s38-325(2)(a) GSTA</td>
+        <td>The vendor supplies all things necessary for the continued operation of the enterprise</td>
+        <td>Vendor retains a key asset (e.g., lease, key equipment) — "all things necessary" test fails</td>
+      </tr>
+      <tr>
+        <td>5 — Vendor carries on until day of supply</td>
+        <td>s38-325(2)(b) GSTA</td>
+        <td>The vendor carries on the enterprise until the day of the supply</td>
+        <td>Vendor ceases trading before settlement — going concern character of the supply fails</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="table-note">Based on s38-325 GSTA 1999 as at June 2026. The purchaser's intention to carry on the enterprise is not itself a statutory limb — it is evidence supporting limbs 4 and 5 (GSTR 2002/5). Verify against current ATO guidance (GSTR 2002/5 — verify current status) before relying on this table.</p>
+
+  <p>The enterprise must be operating as a going concern at the time of supply. If the vendor has ceased trading before settlement — even for a short period — the going concern character of the supply is at risk. The ATO's public ruling GSTR 2002/5 addresses the going concern exemption. Verify that this ruling remains current and has not been updated or withdrawn before relying on it.</p>
+
+  <p>The "all things necessary" requirement of limb 4 is the most frequently contested. If the vendor retains anything that a successor would need to operate the enterprise — the lease, a plant licence, a franchise agreement, an essential patent — the limb fails. The property-agent's checklist maps the asset transfer schedule against the enterprise's operating requirements and flags any retained asset as an AMBER item for H3 review.</p>
+
+  <pre><code>  # property-agent — going concern checklist
+  property_agent.going_concern_check({
+    vendor: "Robert Chen — Chen Bakeries Pty Ltd",
+    purchaser: "Wei Holdings Pty Ltd",
+    enterprise: "Retail bakery — 12 Spring Street, Melbourne VIC",
+    settlement_date: "2026-08-15",
+    assets_transferred: [
+      "business name",
+      "stock in trade",
+      "equipment and fixtures",
+      "customer database",
+      "goodwill"
+    ],
+    assets_retained: [],
+    lease_status: "lease assigned to purchaser",
+    consideration: true,
+    vendor_gst_registered: true,
+    purchaser_gst_registered: true,
+    written_agreement_executed: true,
+    vendor_carrying_on_to_settlement: true,
+    purchaser_intention: "continue operating bakery"
+  })
+
+  # Output
+  {
+    "limb_1_consideration": "PASS — supply for consideration",
+    "limb_2_recipient_registered": "PASS — purchaser registered",
+    "limb_3_written_agreement": "PASS — going concern clause executed",
+    "limb_4_all_things_necessary": "PASS — all necessary assets transferred including lease",
+    "limb_5_vendor_carries_on": "PASS — vendor trading until day of supply",
+    "overall": "AMBER — going concern limbs appear satisfied; H3 review required",
+    "gate": "H3",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <p>Notice the output: even when all five limbs appear satisfied, the property-agent returns AMBER — not GREEN. Going concern classification always routes to H3. This is a hard rule in the gst-orchestrator configuration. No going concern deal proceeds without practitioner review of the limbs and sign-off on the written agreement.</p>
+
+  <hr />
+
+  <h3 id="07.6">Written Agreement — The Going Concern Statement</h3>
+
+  <p>Section 38-325(1)(c) of the GSTA requires that the written agreement between the vendor and purchaser states that the supply is of a going concern. This is a formal statutory requirement — not a best-practice recommendation. If the contract of sale does not contain a going concern clause, the exemption does not apply regardless of whether the other statutory limbs are met.</p>
+
+  <p>The going concern statement in the written agreement typically takes this form:</p>
+
+  <pre><code>  # Going concern clause — contract of sale excerpt (assumed-fact illustration)
+  # This is a drafting example only — verify against current legal advice
+
+  "The parties agree that the sale of the Business constitutes the supply of
+  a going concern for the purposes of section 38-325 of the A New Tax System
+  (Goods and Services Tax) Act 1999 (Cth). Both parties are registered for
+  GST. The Vendor will carry on the enterprise up to and including the date
+  of settlement and will supply all things necessary to carry on the enterprise.
+  The Purchaser intends to carry on the enterprise after settlement."</code></pre>
+
+  <p>The property-agent drafts the going concern statement template. The practitioner reviews and adapts it to the specific transaction. The solicitor or conveyancer incorporates it into the contract of sale. The practitioner does not lodge the BAS showing GST-free treatment until the written agreement is executed and the H3 review is complete.</p>
+
+  <pre><code>  # gst-orchestrator — going concern gate sequence
+  gst_orchestrator.route({
+    classification: "going_concern",
+    status: "AMBER",
+    gate: "H3",
+    action: "escalate_to_practitioner",
+    checklist: {
+      conditions_verified: true,
+      written_agreement_drafted: true,
+      written_agreement_executed: false,  # not yet executed
+      h3_clearance: false
+    }
+  })
+
+  # Output
+  {
+    "action": "HOLD — do not lodge BAS showing GST-free treatment",
+    "reason": "Written agreement not yet executed; H3 clearance pending",
+    "next_step": "Practitioner to review written agreement draft, obtain execution, and clear H3",
+    "gate": "H3",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> I never lodge a going concern BAS without H3 clearance. The written agreement clause is non-negotiable — I have seen practitioners proceed on the basis of a verbal understanding and a heads-of-agreement that referenced "going concern" but did not satisfy the statutory requirement. The ATO does not accept good intentions as a substitute for a compliant written agreement. Get the clause in the executed contract before settlement, or do not claim the exemption.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>Agent or actor</th>
+        <th>Action</th>
+        <th>Gate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1 — Classification</td>
+        <td>property-agent</td>
+        <td>Runs going concern checklist; maps assets transferred against enterprise requirements</td>
+        <td>Always returns AMBER</td>
+      </tr>
+      <tr>
+        <td>2 — Condition verification</td>
+        <td>Practitioner (H3)</td>
+        <td>Reviews the five statutory limbs; confirms recipient registration; confirms all necessary assets transfer</td>
+        <td>H3</td>
+      </tr>
+      <tr>
+        <td>3 — Written agreement</td>
+        <td>Practitioner (H3) + Solicitor</td>
+        <td>Drafts going concern clause; ensures execution before settlement</td>
+        <td>H3</td>
+      </tr>
+      <tr>
+        <td>4 — BAS treatment</td>
+        <td>itc-engine + gst-orchestrator</td>
+        <td>Records GST-free supply; confirms ITC position for purchaser's inputs</td>
+        <td>H3 clearance required before engine records GST-free</td>
+      </tr>
+      <tr>
+        <td>5 — BAS lodgement</td>
+        <td>BAS agent (H1)</td>
+        <td>Lodges BAS showing GST-free supply; retains workpaper and executed agreement</td>
+        <td>H1</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="table-note">H3 gate applies at steps 2 and 3. H1 gate applies at step 5. As at June 2026.</p>
+
+  <hr />
+
+  <h3 id="07.7">property-agent — Classification and Going Concern Check</h3>
+
+  <p>The property-agent is a specialist agent within the gst-orchestrator stack. It handles three tasks: classifying the supply type for any real property transaction (new residential, existing residential, or commercial), running the going concern checklist for business sales that include real property, and flagging all going concern reviews to AMBER for H3 practitioner clearance.</p>
+
+  <p>The property-agent does not compute regulated GST figures. It classifies the supply and routes the result to the ITC engine. The ITC engine owns the GST figure. The property-agent owns the classification workpaper.</p>
+
+  <pre><code>  # gst-orchestrator — property transaction fan-out
+  gst_orchestrator.fan_out({
+    transaction_type: "property_sale",
+    agents: [
+      {
+        agent: "property-agent",
+        task: "classify_supply_type",
+        priority: 1
+      },
+      {
+        agent: "supply-classifier-agent",
+        task: "verify_s9_5_conditions",
+        priority: 1
+      }
+    ],
+    itc_engine: {
+      compute: true,
+      trigger: "after_classification_green_or_h3_clearance"
+    }
+  })</code></pre>
+
+  <p>The supply-classifier-agent verifies the five conditions of s9-5 in parallel with the property-agent's premises classification. Both results must resolve before the ITC engine computes the GST figure. If either agent returns AMBER, the ITC engine is held and the practitioner reviews before the figure is recorded.</p>
+
+  <pre><code>  # supply-classifier-agent — s9-5 five-condition check
+  supply_classifier_agent.verify_s9_5({
+    vendor: "Greenfield Construction Pty Ltd",
+    supply: "Sale of new residential premises",
+    conditions: {
+      supply: true,
+      for_consideration: true,
+      connected_with_australia: true,
+      by_registered_entity: true,
+      in_course_of_enterprise: true
+    }
+  })
+
+  # Output
+  {
+    "s9_5_satisfied": true,
+    "all_conditions": "PASS",
+    "classification": "taxable",
+    "basis": "s9-5 GSTA",
+    "status": "GREEN",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <hr />
+
+  <h3 id="07.8">Worked Examples</h3>
+
+  <h4 id="07.8.1">Example A — Robert sells new residential premises (assumed-fact illustration)</h4>
+
+  <p>Robert is the sole director of Greenfield Construction Pty Ltd. The company builds and sells new residential units in Brisbane. In July 2026 (assumed), Greenfield settles the sale of a 2BR unit for $850,000 (GST-inclusive). The unit has never previously been sold. Greenfield is registered for GST.</p>
+
+  <pre><code>  # property-agent — new residential classification
+  property_agent.classify({
+    supply_type: "real_property_sale",
+    premises_class: "residential",
+    is_new: true,
+    previously_sold: false,
+    vendor: "Greenfield Construction Pty Ltd",
+    consideration_gst_inclusive: 850000,
+    margin_scheme_elected: false
+  })
+
+  # Output
+  {
+    "classification": "taxable — new residential premises",
+    "basis": "s9-5 GSTA / s40-75 GSTA",
+    "gst_treatment": "GST applies — 1/11th of GST-inclusive consideration",
+    "status": "GREEN",
+    "gate": null,
+    "engine_call_required": true,
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <pre><code>  # itc-engine — GST on new residential sale
+  itc_engine.compute({
+    supply_class: "taxable",
+    basis: "s9-5 GSTA",
+    gst_inclusive_consideration: 850000,
+    formula: "gst_inclusive / 11",
+    margin_scheme: false
+  })
+
+  # Output
+  {
+    "gst_on_supply": 77272.73,
+    "formula_applied": "850000 / 11 = 77272.73",
+    "noOverride": true,
+    "provenance": "itc-engine v2.4.1",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <p>The gate: GREEN — no H3 required for a straightforward new residential sale where the classification is unambiguous. The H1 gate fires at BAS lodgement. Robert's BAS agent lodges the BAS showing $77,272.73 GST on the sale.</p>
+
+  <p><strong>What this illustrates:</strong> New residential premises produce a taxable supply under s9-5 and s40-75 of the GSTA, with GST computed as 1/11th of the GST-inclusive consideration. The ITC engine owns the figure — the property-agent classifies, the engine computes, and the BAS agent lodges under the H1 gate.</p>
+
+  <hr />
+
+  <h4 id="07.8.2">Example B — Wei leases existing residential premises (assumed-fact illustration)</h4>
+
+  <p>Wei owns a three-bedroom house in Fitzroy, Victoria (assumed). The property has been tenanted as a residence since 2018. Wei is registered for GST through a separate commercial activity. The house is rented at $3,200 per month. Wei asks the property-agent whether GST applies to the rental income and whether she can claim ITCs on property management fees of $384 per month (GST-inclusive).</p>
+
+  <pre><code>  # property-agent — residential lease classification
+  property_agent.classify({
+    supply_type: "real_property_lease",
+    premises_class: "residential",
+    is_new: false,
+    use: "residential_accommodation",
+    vendor: "Wei — individual landlord",
+    monthly_rent: 3200,
+    management_fee_gst_inclusive: 384
+  })
+
+  # Output
+  {
+    "classification": "input-taxed — existing residential premises",
+    "basis": "Subdiv 40-B / s40-35 GSTA",
+    "gst_on_supply": 0,
+    "itc_on_management_fee": "denied — input-taxed supply; no ITC on related inputs",
+    "status": "GREEN",
+    "gate": null,
+    "warning": "Do not classify as GST-free — residential rent is input-taxed, not GST-free",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <pre><code>  # itc-engine — record input-taxed supply
+  itc_engine.record({
+    supply_class: "input-taxed",
+    basis: "Subdiv 40-B / s40-35 GSTA",
+    gst_on_supply: 0,
+    itc_on_inputs: 0,
+    notes: "Residential rent — input-taxed. ITC denied on property management fee of $384/month GST-inclusive.",
+    noOverride: true,
+    provenance: "itc-engine v2.4.1",
+    as_at: "2026-06"
+  })</code></pre>
+
+  <p>The gate: GREEN — input-taxed classification is unambiguous for existing residential premises rented as a dwelling. Wei cannot claim any ITC on the $384 property management fee. The $3,200 monthly rent carries no GST — but that is because it is input-taxed, not because it is GST-free. That distinction matters if Wei's property later becomes part of a mixed-use arrangement.</p>
+
+  <p><strong>What this illustrates:</strong> Existing residential premises leased as a dwelling are input-taxed under Subdiv 40-B of the GSTA — not GST-free. The input-taxed treatment denies ITCs on all inputs related to the residential rental activity. The property-agent's output explicitly flags the anti-pattern to prevent the GST-free misclassification.</p>
+
+  <hr />
+
+  <h4 id="07.8.3">Example C — Sasha sells a café business as a going concern (assumed-fact illustration)</h4>
+
+  <p>Sasha is selling her café business in Adelaide (assumed). The business includes the café fitout, equipment, stock, goodwill, customer lists, and a remaining two-year commercial lease. Sasha's company, Adelaide Import Co Pty Ltd, is registered for GST. The purchaser, Mei Yan, is acquiring through Metro Café Holdings Pty Ltd, which is also registered for GST at the time of settlement. The sale price is $420,000 (excluding stamp duty). Mei intends to continue operating the café after settlement. The lease will be assigned to Mei's company.</p>
+
+  <pre><code>  # property-agent — going concern checklist
+  property_agent.going_concern_check({
+    vendor: "Adelaide Import Co Pty Ltd",
+    purchaser: "Metro Café Holdings Pty Ltd",
+    enterprise: "Café — 42 Rundle Street, Adelaide SA",
+    settlement_date: "2026-09-01",
+    assets_transferred: [
+      "café fitout and equipment",
+      "stock in trade",
+      "goodwill",
+      "customer lists and loyalty programme",
+      "commercial lease (2 years remaining — to be assigned)"
+    ],
+    assets_retained: [],
+    vendor_gst_registered: true,
+    purchaser_gst_registered: true,
+    vendor_carrying_on_to_settlement: true,
+    purchaser_intention: "continue operating café"
+  })
+
+  # Output
+  {
+    "limb_1_consideration": "PASS",
+    "limb_2_recipient_registered": "PASS",
+    "limb_3_written_agreement": "PASS — clause executed",
+    "limb_4_all_things_necessary": "PASS — lease assigned; all necessary assets transferred",
+    "limb_5_vendor_carries_on": "PASS — vendor trading to settlement",
+    "overall": "AMBER — going concern limbs appear satisfied; H3 review required",
+    "gate": "H3",
+    "draft_clause": "See going_concern_clause_draft_001.txt",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <pre><code>  # gst-orchestrator — H3 gate sequence
+  gst_orchestrator.h3_gate({
+    transaction: "Sasha — café going concern sale",
+    status: "AMBER",
+    checklist_complete: true,
+    written_agreement_executed: true,
+    practitioner_review: "Practitioner: Angela Torres — cleared 2026-08-20",
+    clearance: true
+  })
+
+  # Output
+  {
+    "h3_cleared": true,
+    "classification": "GST-free — going concern under s38-325 GSTA",
+    "gst_on_supply": 0,
+    "itc_position": "Purchaser may claim ITCs on inputs — GST-free supply allows ITC on related inputs",
+    "noOverride": true,
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <p>The itc-engine records zero GST on the supply after H3 clearance. Sasha does not remit GST on the $420,000 sale. Mei's company, as the purchaser of a GST-free supply, may claim ITCs on its own inputs related to carrying on the enterprise — unlike an input-taxed supply, GST-free treatment preserves the ITC entitlement on related inputs.</p>
+
+  <p><strong>What this illustrates:</strong> The going concern exemption under s38-325 requires all five statutory limbs — including the written agreement — to be satisfied before the H3 gate clears. Once cleared, the ITC engine records zero GST on the supply, and the purchaser's ITC position on future inputs is preserved — a material advantage over an input-taxed supply. The property-agent returns AMBER for every going concern review without exception.</p>
+
+  <hr />
+
+  <h4 id="07.8.4">Example D — Going concern fails: purchaser not registered at settlement (assumed-fact illustration)</h4>
+
+  <p>Robert Whitfield is selling his commercial cleaning business in Perth (assumed). The sale price is $280,000. The purchaser, Sasha Lin, has agreed verbally that the supply is a going concern. Sasha intends to register her new company for GST but has not done so at the time of settlement. Robert's company is registered for GST. The property-agent runs the going concern checklist on settlement day.</p>
+
+  <pre><code>  # property-agent — going concern checklist (settlement day)
+  property_agent.going_concern_check({
+    vendor: "Robert Whitfield — RW Cleaning Services Pty Ltd",
+    purchaser: "Sasha Lin — Clean Edge Pty Ltd",
+    enterprise: "Commercial cleaning business — Perth WA",
+    settlement_date: "2026-07-30",
+    assets_transferred: [
+      "client contracts",
+      "cleaning equipment",
+      "vehicles",
+      "staff (transferred with the business — Fair Work Act 2009 Pt 2-8 transfer of business)",
+      "goodwill"
+    ],
+    assets_retained: [],
+    vendor_gst_registered: true,
+    purchaser_gst_registered: false,  # not yet registered
+    purchaser_intention: "continue cleaning business"
+  })
+
+  # Output
+  {
+    "limb_1_consideration": "PASS",
+    "limb_2_recipient_registered": "FAIL — purchaser Clean Edge Pty Ltd is NOT registered for GST at settlement",
+    "limb_3_written_agreement": "FAIL — verbal agreement only; no executed going concern clause",
+    "limb_4_all_things_necessary": "PASS",
+    "limb_5_vendor_carries_on": "PASS",
+    "overall": "RED — going concern exemption FAILS",
+    "exemption_status": "s38-325 not available",
+    "supply_reverts_to": "taxable — s9-5 GSTA",
+    "gate": "H3 — ESCALATE IMMEDIATELY",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <pre><code>  # itc-engine — taxable supply (going concern failed)
+  itc_engine.compute({
+    supply_class: "taxable",
+    basis: "s9-5 GSTA — going concern exemption failed; limb 2 (recipient registration) not met",
+    gst_inclusive_consideration: 280000,
+    formula: "gst_inclusive / 11",
+    going_concern_failed: true,
+    failure_reason: "Purchaser not registered for GST at time of supply"
+  })
+
+  # Output
+  {
+    "gst_on_supply": 25454.55,
+    "formula_applied": "280000 / 11 = 25454.55",
+    "noOverride": true,
+    "provenance": "itc-engine v2.4.1",
+    "warning": "Going concern exemption failed — vendor must remit GST of $25,454.55",
+    "as_at": "2026-06"
+  }</code></pre>
+
+  <p>The gate: RED — the property-agent escalates immediately to H3. The practitioner must advise Robert that the exemption is unavailable. Robert must remit $25,454.55 GST on the sale. If the contract was structured on the assumption of GST-free treatment and the sale price did not account for GST, Robert has effectively received $25,454.55 less than anticipated. Sasha may have a contractual issue with Robert depending on how the contract addressed GST allocation. Neither party can recover this situation after settlement without amending the contract and potentially seeking ATO guidance.</p>
+
+  <p><strong>What this illustrates:</strong> The going concern exemption is binary — all five statutory limbs must be satisfied at the time of supply. A purchaser who is not registered for GST at settlement causes limb two (s38-325(1)(b)) to fail — and the verbal-only agreement here would fail limb three as well — so the supply reverts to taxable regardless of the parties' intentions. The ITC engine computes $25,454.55 GST on the $280,000 GST-inclusive sale, and the vendor is liable. The H3 gate is the last safeguard — and in this case it fired too late because no going concern check was run until settlement day.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> Example D is not a hypothetical edge case. It happens. Practitioners who rely on the purchaser's verbal assurance that registration is "in process" and do not verify the ABR on settlement day expose their vendor clients to a $25,000-plus GST liability. I run the property-agent's going concern checklist at three points: when the heads of agreement are signed, when the contract is executed, and again on settlement day. Three checks. The registration condition takes thirty seconds to verify on the ABR. There is no excuse for failing it.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="07.9">Property-Agent Configuration Summary</h3>
+
+  <p>The property-agent is configured within gst-orchestrator to apply the following routing rules for all property transactions:</p>
+
+  <pre><code>  # gst-orchestrator — property-agent routing rules
+  gst_orchestrator.configure({
+    agent: "property-agent",
+    routing_rules: [
+      {
+        trigger: "supply_type == 'real_property'",
+        action: "classify_premises",
+        output_statuses: ["GREEN", "AMBER", "RED"]
+      },
+      {
+        trigger: "going_concern_flag == true",
+        action: "going_concern_check",
+        output_status: "AMBER",  # always AMBER — no exceptions
+        gate: "H3"
+      },
+      {
+        trigger: "renovation_flag == true",
+        action: "substantial_renovation_review",
+        output_status: "AMBER",
+        gate: "H3"
+      },
+      {
+        trigger: "classification == 'RED'",
+        action: "escalate_immediately",
+        gate: "H3",
+        hold_engine: true
+      }
+    ],
+    engine_trigger: "after_green_or_h3_clearance_only"
+  })</code></pre>
+
+  <p>The engine trigger setting is critical. The ITC engine does not compute a figure for any property transaction until either the property-agent returns GREEN or H3 clearance is confirmed. This is the determinism-first rule applied to property: the ITC engine owns the figure, but it does not produce the figure until the classification is settled.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Supply type</th>
+        <th>GST on supply</th>
+        <th>ITC on inputs</th>
+        <th>Property-agent status</th>
+        <th>Gate</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>New residential — taxable</td>
+        <td>1/11th of GST-inclusive price (or margin ÷ 11)</td>
+        <td>Yes — if creditable acquisition</td>
+        <td>GREEN (standard); AMBER if renovation flag</td>
+        <td>H3 if AMBER; H1 at BAS</td>
+      </tr>
+      <tr>
+        <td>Existing residential — input-taxed</td>
+        <td>Nil</td>
+        <td>No — denied on related inputs</td>
+        <td>GREEN (standard); AMBER if renovation flag</td>
+        <td>H3 if AMBER; H1 at BAS</td>
+      </tr>
+      <tr>
+        <td>Commercial — taxable</td>
+        <td>1/11th of GST-inclusive price (or margin ÷ 11)</td>
+        <td>Yes — if creditable acquisition</td>
+        <td>GREEN (standard)</td>
+        <td>H1 at BAS</td>
+      </tr>
+      <tr>
+        <td>Going concern — GST-free</td>
+        <td>Nil — if all five statutory limbs met (incl. written agreement)</td>
+        <td>Yes — GST-free preserves ITC on inputs</td>
+        <td>Always AMBER</td>
+        <td>H3 mandatory; H1 at BAS</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="table-note">Current as at June 2026. Verify all supply classifications against the GSTA 1999 and current ATO guidance before relying. The margin scheme treatment is covered in Chapter 08.</p>
+
+  <hr />
+
+  <h3 id="07.10">Key Rules — Chapter Summary</h3>
+
+  <p>Property is the domain where the cost of a misclassification is highest and the agent stack earns its keep. Three rules govern every property transaction in my practice.</p>
+
+  <p>First: classify the premises before computing the figure. New residential is taxable. Existing residential is input-taxed — not GST-free. Commercial is taxable. The property-agent runs the classification; the ITC engine computes the figure only after classification is resolved.</p>
+
+  <p>Second: the going concern exemption under s38-325 requires all five statutory limbs, including the written agreement. The property-agent returns AMBER for every going concern review. H3 clearance is mandatory before the ITC engine records zero GST. I never lodge a BAS showing GST-free treatment on a going concern without H3 sign-off on the executed written agreement.</p>
+
+  <p>Third: the distinction between input-taxed and GST-free is material, not cosmetic. A GST-free supply allows the vendor to claim ITCs on the inputs used to make that supply. An input-taxed supply does not. For the purchaser of a going concern, the GST-free classification means they can claim ITCs on their own inputs used to carry on the enterprise after settlement. For the landlord of a residential property, the input-taxed classification means they cannot claim ITCs on property management fees, maintenance, or repairs. Get the classification right before the BAS is lodged.</p>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 08 covers the margin scheme under Division 75 of the GSTA — how the margin is calculated, why GST is 1/11 of the margin rather than 1/11th of the sale price, the election requirement, and the purchaser's ITC position on a margin scheme acquisition.</p>
+  </div>
+
+</section>

@@ -1,0 +1,498 @@
+<section class="content" id="chapter-05">
+  <h2 class="section-title"><span class="num">05</span> Input-Taxed Supplies — Financial Services and Residential Rent</h2>
+  <p class="section-en">Division 40 supply types, no GST on supply, no ITC on inputs, and the apportionment problem</p>
+  <p class="section-intro">Input-taxed is the most misunderstood supply classification in the GST system. Practitioners who know the rules still conflate it with GST-free. The difference is not academic. For a GST-free supply, no GST is charged and the supplier can still claim ITCs on inputs. For an input-taxed supply, no GST is charged <em>and</em> the ITC on related inputs is denied. That second element — the ITC denial — is where the cost lands. Under Division 40 of the <em>A New Tax System (Goods and Services Tax) Act 1999</em> (GSTA), the two main input-taxed categories are financial supplies (Subdivision 40-A) and residential rent (Subdivision 40-B). The supply-classifier-agent classifies both. The itc-engine computes every ITC denial and every reduced input tax credit (RITC) figure. The practitioner reviews at H3 before any apportionment method is applied.</p>
+
+  <h3 id="05.1">Division 40 — the input-taxed regime</h3>
+  <p>Division 40 of the GSTA sets out the input-taxed supply regime. An input-taxed supply has two defining features under s 40-5:</p>
+  <ul>
+    <li>No GST is payable on the supply.</li>
+    <li>No ITC is claimable on acquisitions that relate to making the supply.</li>
+  </ul>
+  <p>That second feature is the mechanism that makes input-taxed different from GST-free. GST-free supplies under Division 38 deny the GST on the supply but preserve the ITC on inputs. Input-taxed supplies deny both. The ITC denial is not partial. Acquisitions that relate solely to input-taxed supplies carry zero creditable purpose under s 11-15(2). The ITC engine returns zero. The agent does not round up.</p>
+
+  <table>
+    <caption><span class="table__number">Table 5.1</span> Input-taxed vs GST-free — the critical distinction (as at June 2026; verify against GSTA and ATO guidance)</caption>
+    <thead>
+      <tr>
+        <th>Supply type</th>
+        <th>GST on supply</th>
+        <th>ITC on inputs</th>
+        <th>Governing provision</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Taxable</td><td>Yes — 1/11th of GST-inclusive price</td><td>Yes — full if creditable purpose</td><td>s 9-5 GSTA</td></tr>
+      <tr><td>GST-free</td><td>No</td><td>Yes — full ITC claimable</td><td>Division 38 GSTA</td></tr>
+      <tr><td>Input-taxed</td><td>No</td><td>No — ITC denied on related inputs</td><td>Division 40 GSTA</td></tr>
+    </tbody>
+  </table>
+
+  <p>The supply-classifier-agent reads the transaction description and the statutory basis before it returns any classification. It never returns "input-taxed" without citing the relevant Subdivision. The agent also checks the exclusions — certain supplies that would otherwise be input-taxed are taxable by election or by operation of law. The confidence score drives the routing: GREEN routes to the ITC engine, AMBER routes to practitioner review at H3, RED halts the build.</p>
+
+  <pre><code># supply-classifier-agent — Division 40 classification call
+classification = await Task(
+  subagent_type="supply-classifier-agent",
+  prompt="""
+    Classify the following supply under the GSTA 1999.
+    Supply: residential rental income, existing premises.
+    Return: supply_type, subdivision, confidence, gate.
+    Cite the governing GSTA provision.
+  """
+)
+# -> {
+#   "supply_type": "input_taxed",
+#   "subdivision": "40-B",
+#   "confidence": 0.97,
+#   "gate": "GREEN",
+#   "citation": "s 40-35 GSTA 1999"
+# }</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The ITC denial is the whole point of the input-taxed category. Practitioners who treat input-taxed as "just GST-free with a different name" get the ITC wrong every time. The cost of the input-taxed regime is not visible on the supply side — it accumulates silently in the inputs, and the itc-engine is the only reliable way to surface it before the BAS is lodged.</p>
+  </div>
+
+  <h3 id="05.2">Financial supplies — Subdivision 40-A</h3>
+  <p>Subdivision 40-A of the GSTA defines financial supplies. The category is broad. Under s 40-5 and the <em>A New Tax System (Goods and Services Tax) Regulations 2019</em> (GST Regulations), a financial supply includes:</p>
+  <ul>
+    <li>Lending or borrowing money (including providing credit).</li>
+    <li>Dealing in shares, bonds, and other securities.</li>
+    <li>Issuing or dealing in currency.</li>
+    <li>Operating a bank account or deposit account.</li>
+    <li>Providing a guarantee or indemnity in relation to a financial supply.</li>
+    <li>Providing superannuation benefits.</li>
+  </ul>
+  <p>The interest on a loan is a financial supply. The fee for managing a share portfolio is a financial supply. The premium on a life insurance policy is a financial supply (subject to the specific life insurance rules — verify against the GST Regulations and ATO guidance as at June 2026). Every one of these carries the full input-taxed treatment: no GST on the supply, no ITC on the related inputs.</p>
+
+  <table>
+    <caption><span class="table__number">Table 5.2</span> Common financial supplies under Subdivision 40-A (as at June 2026; verify against GST Regulations and ATO guidance)</caption>
+    <thead>
+      <tr>
+        <th>Supply</th>
+        <th>Input-taxed?</th>
+        <th>Provision</th>
+        <th>ITC on related inputs</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Interest on a loan</td><td>Yes</td><td>Subdiv 40-A, GST Regs</td><td>Nil — ITC denied</td></tr>
+      <tr><td>Share dealing margin</td><td>Yes</td><td>Subdiv 40-A, GST Regs</td><td>Nil — ITC denied</td></tr>
+      <tr><td>Bank account fees charged by the bank</td><td>Yes</td><td>Subdiv 40-A, GST Regs</td><td>Nil — ITC denied</td></tr>
+      <tr><td>Portfolio management fee</td><td>Yes</td><td>Subdiv 40-A, GST Regs</td><td>Nil unless RITC applies</td></tr>
+      <tr><td>Currency exchange spread</td><td>Yes</td><td>Subdiv 40-A, GST Regs</td><td>Nil — ITC denied</td></tr>
+      <tr><td>Superannuation benefit</td><td>Yes</td><td>Subdiv 40-A, GST Regs</td><td>Nil unless RITC applies</td></tr>
+    </tbody>
+  </table>
+
+  <p>The no-ITC consequence for financial institutions is the reason RITC exists. A bank pays for IT systems, back-office processing, and compliance advisory services — all of which relate to its financial supply activities. Under the base rule, no ITC is claimable on any of them. RITC carves back a partial credit on a defined list of acquisitions. The itc-engine applies RITC after the supply-classifier-agent confirms the financial supply classification. The practitioner does not compute the RITC amount. The engine does.</p>
+
+  <pre><code># itc-engine — financial supply: ITC denial confirmed
+itc_result = await Task(
+  subagent_type="itc-engine",
+  prompt="""
+    Supply type: financial_supply (Subdiv 40-A).
+    Acquisition: professional advisory fees, $33,000 GST-inclusive.
+    Creditable purpose: solely related to financial supply activities.
+    Compute: ITC claimable.
+    Apply: s 11-15(2) GSTA — no creditable purpose for input-taxed supplies.
+  """
+)
+# -> {
+#   "itc_claimable": 0.00,
+#   "denial_reason": "s 11-15(2) GSTA — acquisition solely related to input-taxed supply",
+#   "ritc_applicable": false,
+#   "noOverride": true
+# }</code></pre>
+
+  <hr />
+
+  <h3 id="05.3">Reduced input tax credits (RITC) — Division 70</h3>
+  <p>Division 70 of the GSTA provides the RITC regime. Certain acquisitions that would otherwise attract zero ITC because they relate to financial supplies qualify for a reduced credit — currently 75% of the ITC that would have been claimable if the acquisition were for a fully taxable purpose (verify the RITC rate and the list of qualifying acquisitions against Division 70 GSTA and ATO guidance, including GSTR 2004/1 or its current successor ruling, as at June 2026).</p>
+  <p>The RITC computation is engine arithmetic. The formula is:</p>
+  <pre><code># RITC computation — Division 70 GSTA
+# RITC rate: 75% (verify against Div 70 and ATO guidance as at June 2026)
+def compute_ritc(gst_inclusive_price, ritc_rate=0.75):
+  full_itc = gst_inclusive_price / 11          # 1/11th of GST-inclusive price
+  ritc     = full_itc * ritc_rate              # 75% of what would have been claimable
+  return {
+    "full_itc_if_taxable": round(full_itc, 2),
+    "ritc_claimable":      round(ritc, 2),
+    "denial":              round(full_itc - ritc, 2)
+  }
+# compute_ritc(11000) -> {"full_itc_if_taxable": 1000.0, "ritc_claimable": 750.0, "denial": 250.0}</code></pre>
+
+  <p>The itc-engine applies the RITC formula. It does not decide which acquisitions qualify. That classification is the supply-classifier-agent's job — checking each acquisition against the defined list in Division 70 and the ATO ruling. A qualifying acquisition returns a RITC flag. A non-qualifying acquisition returns zero.</p>
+
+  <div class="callout warning">
+    <p><strong>Warning:</strong> The list of RITC-qualifying acquisitions under Division 70 is specific and exhaustive. Do not apply RITC to any acquisition that is not on the defined list. The itc-engine enforces this. If the supply-classifier-agent cannot confirm that an acquisition qualifies for RITC, the engine returns zero and routes to AMBER for practitioner review. Verify the qualifying list against Division 70 GSTA and GSTR 2004/1 (or the current successor ruling) before relying on any RITC claim — as at June 2026.</p>
+  </div>
+
+  <p>The workpaper excerpt the bas-agent drafts for a RITC claim looks like this:</p>
+  <pre><code># Workpaper excerpt — RITC claim
+{
+  "acquisition":      "IT processing services — financial supply pipeline",
+  "gst_inclusive":    11000.00,
+  "supply_type":      "financial_supply",
+  "subdivision":      "40-A",
+  "ritc_qualifying":  true,
+  "ritc_rate":        0.75,
+  "full_itc":         1000.00,
+  "ritc_claimable":   750.00,
+  "engine":           "itc-engine v2.4.1",
+  "citation":         "Div 70 GSTA; GSTR 2004/1 (verify successor ruling)",
+  "as_at":            "2026-06-24",
+  "noOverride":       true
+}</code></pre>
+
+  <hr />
+
+  <h3 id="05.4">Residential rent — Subdivision 40-B</h3>
+  <p>Residential rent is input-taxed under Subdivision 40-B of the GSTA. Specifically, s 40-35 makes a supply of residential premises by way of lease, hire, or licence input-taxed where the premises are intended to be occupied as a residence. The supply is input-taxed regardless of whether the landlord is registered for GST.</p>
+  <p>This carries two immediate consequences that practitioners routinely get wrong:</p>
+  <ul>
+    <li>No GST is charged on the rent. The landlord does not include GST in the rental invoice.</li>
+    <li>No ITC is claimable on acquisitions that relate to making the residential rental supply — including property management fees, repairs, maintenance, cleaning, and depreciation-related capital works expenditure.</li>
+  </ul>
+  <p>The ITC denial for residential rental inputs is absolute for acquisitions that solely relate to the rental activity. Property management fees, repair costs, strata levies, and agency commissions paid by a residential landlord carry zero creditable purpose under s 11-15(2) GSTA. The itc-engine returns zero for every one of them.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> "Residential rent is GST-free" is the single most common misstatement I hear from practitioners new to the input-taxed rules. It is wrong in a way that matters: GST-free preserves the ITC on inputs. Input-taxed denies it. A residential landlord who claims ITCs on property management fees on the basis that "rent is not subject to GST" is overclaiming. The ATO's data-matching program will find it. The supply-classifier-agent will not let that classification stand.</p>
+  </div>
+
+  <pre><code># supply-classifier-agent — residential rent classification
+classification = await Task(
+  subagent_type="supply-classifier-agent",
+  prompt="""
+    Classify: lease of existing house to residential tenant, $2,200 per month.
+    Return: supply_type, subdivision, itc_on_inputs, confidence, gate.
+    Cite GSTA provision.
+  """
+)
+# -> {
+#   "supply_type":     "input_taxed",
+#   "subdivision":     "40-B",
+#   "citation":        "s 40-35 GSTA 1999",
+#   "itc_on_inputs":   false,
+#   "gst_on_supply":   false,
+#   "confidence":      0.98,
+#   "gate":            "GREEN"
+# }</code></pre>
+
+  <p>The distinction between new residential premises and existing residential premises is critical for the taxable supply rules in Chapter 07. Existing residential premises used for residential accommodation are input-taxed under Subdivision 40-B. New residential premises are taxable. The supply-classifier-agent checks this distinction using the s 40-75 definition of "new residential premises" — premises that have not previously been sold as residential premises and have not previously been the subject of a long-term lease. Premises that were new when first sold revert to input-taxed on the next sale. The agent checks the construction date and prior sale history before returning the classification. If the history is unclear, the agent routes to AMBER.</p>
+
+  <table>
+    <caption><span class="table__number">Table 5.3</span> Residential premises — input-taxed vs taxable (as at June 2026; verify against GSTA and ATO guidance)</caption>
+    <thead>
+      <tr>
+        <th>Premises type</th>
+        <th>Supply classification</th>
+        <th>GST on supply</th>
+        <th>ITC on inputs</th>
+        <th>Provision</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>Existing residential — leased for residential accommodation</td><td>Input-taxed</td><td>No</td><td>No</td><td>s 40-35, Subdiv 40-B</td></tr>
+      <tr><td>Existing residential — sold</td><td>Input-taxed</td><td>No</td><td>No</td><td>s 40-65, Subdiv 40-C</td></tr>
+      <tr><td>New residential premises — first sale</td><td>Taxable</td><td>Yes</td><td>Yes (on construction inputs)</td><td>s 9-5; s 40-65 exclusion</td></tr>
+      <tr><td>Commercial premises — leased or sold</td><td>Taxable</td><td>Yes</td><td>Yes</td><td>s 9-5</td></tr>
+    </tbody>
+  </table>
+
+  <hr />
+
+  <h3 id="05.5">The apportionment problem</h3>
+  <p>The apportionment problem arises when a business makes both taxable supplies and input-taxed supplies. A common example is a property group that holds both commercial property (taxable) and residential rental property (input-taxed). Shared costs — accounting fees, legal fees, management overhead — relate to both types of supply. Under s 11-15(2) GSTA, ITCs must be apportioned based on creditable purpose. The portion that relates to the input-taxed activities carries no creditable purpose. Only the portion that relates to taxable (or GST-free) activities is claimable.</p>
+  <p>The apportionment calculation is engine arithmetic. The itc-apportionment-agent (covered fully in Chapter 06) handles the methodology selection and the computation. The supply-classifier-agent's job in this chapter is to flag the mixed-supply situation and route to the apportionment pipeline. The practitioner reviews the apportionment method selection at H3 before the engine runs.</p>
+
+  <pre><code># itc-engine — partial creditable purpose apportionment
+# Simple turnover-based apportionment (verify method against ATO guidance)
+def apportion_itc(gst_inclusive_price, taxable_turnover, total_turnover):
+  full_itc            = gst_inclusive_price / 11       # 1/11th rule
+  creditable_fraction = taxable_turnover / total_turnover
+  itc_claimable       = full_itc * creditable_fraction
+  return {
+    "full_itc":           round(full_itc, 2),
+    "creditable_fraction": round(creditable_fraction, 4),
+    "itc_claimable":      round(itc_claimable, 2)
+  }
+# apportion_itc(11000, 800000, 1000000)
+# -> {"full_itc": 1000.0, "creditable_fraction": 0.8, "itc_claimable": 800.0}</code></pre>
+
+  <p>The itc-engine never selects the apportionment method. The turnover-based method is the default where a direct attribution cannot be made. The direct attribution method applies where costs can be clearly linked to a specific supply type. The method selection is a practitioner decision at H3 — the engine applies it once selected. GSTR 2006/3 (or the current successor ruling — verify as at June 2026) provides ATO guidance on apportionment methodologies.</p>
+
+  <pre><code># gst-orchestrator — apportionment pipeline routing
+apportionment_job = await Task(
+  subagent_type="gst-orchestrator",
+  prompt="""
+    Client has mixed taxable and input-taxed supplies.
+    Taxable turnover: $800,000. Input-taxed turnover: $200,000.
+    Total turnover: $1,000,000.
+    Shared costs: $55,000 GST-inclusive.
+    Route to: itc-apportionment-agent for method selection.
+    Gate: H3 practitioner review before engine runs.
+    Cite: s 11-15(2) GSTA; GSTR 2006/3 (verify successor ruling).
+  """
+)</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The apportionment problem is where input-taxed supplies create the most audit risk. Businesses that apply a 100% ITC claim on shared costs because "only some of our revenue is input-taxed" are overclaiming. The ATO looks at ITC-to-revenue ratios. A residential landlord with commercial interests who has never run an apportionment calculation will surface in a data-matching review. The itc-apportionment-agent does not solve the problem — but it ensures the calculation is done, documented, and defensible.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="05.6">supply-classifier-agent — input-taxed classification pipeline</h3>
+  <p>The supply-classifier-agent handles input-taxed classification in two stages. First, it tests whether the supply falls within Division 40 at all. Second, if it does, it checks whether any taxable election or carve-out applies to bring it back into the taxable category. The agent returns a structured envelope: the supply type, the subdivision, the confidence score, the gate, and the ITC consequence.</p>
+  <p>The ITC consequence — zero, partial via RITC, or apportioned — is not determined by the supply-classifier-agent. The agent flags the ITC treatment category. The itc-engine computes the actual figure. That boundary is the determinism-first boundary: the supply-classifier-agent classifies, the itc-engine computes.</p>
+
+  <pre><code># supply-classifier-agent — input-taxed pipeline
+pipeline = {
+  "step_1": "check Division 40 GSTA — does the supply match Subdiv 40-A or 40-B?",
+  "step_2": "check taxable election — does a carve-out bring the supply back to taxable?",
+  "step_3": "check RITC eligibility — does any input qualify under Division 70?",
+  "step_4": "check apportionment flag — is there a mixed-supply situation requiring Div 11 apportionment?",
+  "step_5": "return envelope — supply_type, subdivision, gate, itc_treatment"
+}
+
+# Envelope for a financial supply with RITC-eligible inputs
+envelope = {
+  "supply_type":      "input_taxed",
+  "subdivision":      "40-A",
+  "citation":         "s 40-5 GSTA; GST Regulations Div 40",
+  "gate":             "GREEN",
+  "itc_treatment":    "ritc_eligible",
+  "ritc_division":    "70",
+  "apportionment":    false,
+  "as_at":            "2026-06-24",
+  "noOverride":       true
+}</code></pre>
+
+  <hr />
+
+  <h3 id="05.7">Worked examples</h3>
+
+  <p><em>All examples below are assumed-fact illustrations only. The personas and figures are fictional. Nothing in these examples is tax advice. Verify every supply classification and ITC consequence against the GSTA 1999, the GST Regulations, and current ATO guidance before relying on them.</em></p>
+
+  <hr />
+
+  <h4>Example 1 — Marcus: residential landlord, ITC denial on management fees</h4>
+  <p>Marcus owns three residential investment properties. He pays a property management agency $5,500 (GST-inclusive) per quarter to manage the properties. He asks whether he can claim the ITC on the management fees.</p>
+
+  <p>The supply-classifier-agent classifies the rental income as input-taxed under s 40-35 GSTA (Subdivision 40-B). The management fees relate solely to making input-taxed supplies. Under s 11-15(2) GSTA, the acquisitions carry zero creditable purpose.</p>
+
+  <pre><code># Step 1 — supply-classifier-agent: classify the rental supply
+classification = await Task(
+  subagent_type="supply-classifier-agent",
+  prompt="""
+    Supply: lease of three existing residential houses to private tenants.
+    Client: Marcus (registered for GST for a separate commercial activity).
+    Return: supply_type, subdivision, itc_on_related_inputs, gate.
+    Cite GSTA provision.
+  """
+)
+# -> {
+#   "supply_type":  "input_taxed",
+#   "subdivision":  "40-B",
+#   "citation":     "s 40-35 GSTA 1999",
+#   "itc_on_related_inputs": false,
+#   "gate":         "GREEN"
+# }</code></pre>
+
+  <pre><code># Step 2 — itc-engine: compute ITC on management fees
+itc_result = await Task(
+  subagent_type="itc-engine",
+  prompt="""
+    Acquisition: property management fees, $5,500 GST-inclusive.
+    Supply type of related activity: input_taxed (Subdiv 40-B).
+    Creditable purpose: nil — solely related to input-taxed supply.
+    Apply: s 11-15(2) GSTA.
+    Compute: ITC claimable.
+  """
+)
+# -> {
+#   "acquisition":    "property management fees",
+#   "gst_inclusive":  5500.00,
+#   "full_itc":       500.00,
+#   "itc_claimable":  0.00,
+#   "denial_basis":   "s 11-15(2) GSTA — no creditable purpose",
+#   "noOverride":     true
+# }</code></pre>
+
+  <p>Gate: GREEN — the classification is clear. No H3 review required. The itc-engine has computed the denial. Marcus's ITC claim on the management fees is nil.</p>
+
+  <p><strong>What this illustrates:</strong> The ITC denial on residential rental inputs is total when the acquisition relates solely to the input-taxed activity. The itc-engine enforces the denial mechanically — it does not leave room for the practitioner to "estimate" a partial credit. Any ITC claim on these management fees would be an overclaim, and the noOverride flag in the workpaper documents that the engine was not bypassed.</p>
+
+  <hr />
+
+  <h4>Example 2 — Robert: fund administrator, financial supply and RITC</h4>
+  <p>Robert operates a licensed financial services business that administers superannuation fund accounts. The business pays $33,000 (GST-inclusive) per quarter for outsourced IT processing services that run the fund registry and transaction matching pipeline. The IT services are on the RITC-qualifying list under Division 70. Robert asks what ITC is claimable.</p>
+
+  <pre><code># Step 1 — supply-classifier-agent: classify the financial supply
+classification = await Task(
+  subagent_type="supply-classifier-agent",
+  prompt="""
+    Supply: superannuation fund administration services.
+    Activity: financial supply (superannuation benefits, Subdiv 40-A).
+    Check RITC eligibility for: outsourced IT processing services ($33,000 GST-inclusive).
+    Cite Division 40 and Division 70 GSTA.
+  """
+)
+# -> {
+#   "supply_type":    "input_taxed",
+#   "subdivision":    "40-A",
+#   "citation":       "s 40-5 GSTA; GST Regulations",
+#   "ritc_eligible":  true,
+#   "ritc_basis":     "Div 70 GSTA — IT processing services on qualifying list",
+#   "gate":           "GREEN"
+# }</code></pre>
+
+  <pre><code># Step 2 — itc-engine: compute RITC on IT processing services
+ritc_result = await Task(
+  subagent_type="itc-engine",
+  prompt="""
+    Acquisition: outsourced IT processing services, $33,000 GST-inclusive.
+    Supply type: financial_supply (Subdiv 40-A).
+    RITC eligible: true (Div 70 GSTA qualifying acquisition).
+    RITC rate: 75% (verify against Div 70 and ATO guidance as at June 2026).
+    Compute: full ITC, RITC claimable, ITC denied.
+  """
+)
+# -> {
+#   "gst_inclusive":  33000.00,
+#   "full_itc":       3000.00,      # 33000 / 11
+#   "ritc_rate":      0.75,
+#   "ritc_claimable": 2250.00,      # 3000 * 0.75
+#   "itc_denied":     750.00,       # 3000 - 2250
+#   "citation":       "Div 70 GSTA; GSTR 2004/1 (verify successor ruling)",
+#   "as_at":          "2026-06-24",
+#   "noOverride":     true
+# }</code></pre>
+
+  <p>Gate: GREEN — the supply type is confirmed as input-taxed and the IT processing services are confirmed as RITC-qualifying. The engine computes the RITC without practitioner input on the arithmetic. Robert's firm claims $2,250 ITC per quarter on this acquisition, not the full $3,000.</p>
+
+  <p><strong>What this illustrates:</strong> RITC is a partial concession, not a full ITC. The engine computes it at 75% of the ITC that would have been claimable on a fully creditable acquisition. The 25% denial is a permanent cost of the financial supply activity — it is not an error, and it is not recoverable. Practitioners must verify that each acquisition is on the Division 70 qualifying list before the RITC flag is set; the supply-classifier-agent will route to AMBER if the qualifying status is uncertain.</p>
+
+  <hr />
+
+  <h4>Example 3 — Chloe: mixed property portfolio, apportionment required</h4>
+  <p>Chloe runs a property trust that holds two commercial office buildings (taxable supplies) and four residential houses leased to private tenants (input-taxed supplies). Her accountant charges $22,000 (GST-inclusive) per year for trust accounting, tax compliance, and property management oversight across the whole portfolio. Chloe wants to know what ITC she can claim on the accounting fee.</p>
+
+  <p>The gst-orchestrator identifies the mixed-supply situation immediately. It routes to the supply-classifier-agent for the supply type on each portfolio component, then to the itc-apportionment-agent for the methodology, then to the itc-engine for the calculation. The H3 gate fires before the engine runs — the practitioner must confirm the apportionment method.</p>
+
+  <pre><code># Step 1 — gst-orchestrator: mixed-supply flag
+orchestrator_routing = await Task(
+  subagent_type="gst-orchestrator",
+  prompt="""
+    Client: Chloe — property trust with commercial and residential holdings.
+    Shared cost: accountant fee $22,000 GST-inclusive.
+    Taxable turnover (commercial rent): $1,200,000 p.a.
+    Input-taxed turnover (residential rent): $480,000 p.a.
+    Total turnover: $1,680,000.
+    Action: route to itc-apportionment-agent for method selection.
+    Gate: H3 practitioner review before engine runs.
+  """
+)
+# -> routing: itc-apportionment-agent
+# -> gate_required: H3
+# -> citation: "s 11-15(2) GSTA; GSTR 2006/3 (verify successor ruling)"</code></pre>
+
+  <pre><code># Step 2 — H3 gate fires: practitioner selects apportionment method
+# Practitioner confirms: turnover-based method (no direct attribution possible)
+# Method confirmed — engine proceeds
+
+# Step 3 — itc-engine: turnover-based apportionment
+itc_result = await Task(
+  subagent_type="itc-engine",
+  prompt="""
+    Acquisition: accountant fee, $22,000 GST-inclusive.
+    Creditable purpose: partial — turnover-based apportionment.
+    Taxable turnover: $1,200,000.
+    Total turnover: $1,680,000.
+    Apportionment fraction: 1200000 / 1680000.
+    Apply: s 11-15(2) GSTA.
+    Compute: full ITC, creditable fraction, ITC claimable.
+  """
+)
+# -> {
+#   "gst_inclusive":       22000.00,
+#   "full_itc":            2000.00,      # 22000 / 11
+#   "creditable_fraction": 0.7143,       # 1200000 / 1680000
+#   "itc_claimable":       1428.57,
+#   "itc_denied":          571.43,
+#   "method":              "turnover_based",
+#   "citation":            "s 11-15(2) GSTA; GSTR 2006/3",
+#   "as_at":               "2026-06-24",
+#   "noOverride":          true
+# }</code></pre>
+
+  <p>Gate: H3 — method selection requires practitioner review before the engine runs. The itc-engine computes the figure once the method is confirmed. Chloe can claim $1,428.57 ITC on the accounting fee, not the full $2,000.</p>
+
+  <p><strong>What this illustrates:</strong> The apportionment problem is not optional. Where a business has both taxable and input-taxed supplies and shared costs, the ITC must be apportioned. The H3 gate ensures the method selection is a human decision — the engine enforces the arithmetic but cannot select the method. The denied portion ($571.43) is a real cost that flows through to the trust's financial position and must be documented in the BAS workpaper.</p>
+
+  <hr />
+
+  <h4>Example 4 — James: mortgage broker, financial supply, no RITC on general overhead</h4>
+  <p>James operates a mortgage broking business. His supplies — arranging and facilitating residential loans — are financial supplies under Subdivision 40-A. He pays $4,400 (GST-inclusive) per quarter in office rent and $1,100 (GST-inclusive) in general stationery and office supplies. He asks whether RITC applies to these costs.</p>
+
+  <pre><code># Step 1 — supply-classifier-agent: classify the mortgage broking supply
+classification = await Task(
+  subagent_type="supply-classifier-agent",
+  prompt="""
+    Supply: mortgage broking — arranging and facilitating residential loans.
+    Return: supply_type, subdivision, ritc_applicable, gate.
+    Check: does office rent and general stationery qualify for RITC under Div 70?
+    Cite provision.
+  """
+)
+# -> {
+#   "supply_type":    "input_taxed",
+#   "subdivision":    "40-A",
+#   "citation":       "s 40-5 GSTA; GST Regulations — financial supply",
+#   "ritc_eligible":  false,   # office rent and stationery not on Div 70 qualifying list
+#   "gate":           "GREEN"
+# }</code></pre>
+
+  <pre><code># Step 2 — itc-engine: ITC on office rent and stationery
+itc_result = await Task(
+  subagent_type="itc-engine",
+  prompt="""
+    Acquisitions:
+      - Office rent: $4,400 GST-inclusive. Sole purpose: financial supply activities.
+      - Stationery:  $1,100 GST-inclusive. Sole purpose: financial supply activities.
+    Supply type: input_taxed (Subdiv 40-A).
+    RITC qualifying: false (not on Div 70 list — verify against Div 70 and ATO guidance).
+    Apply: s 11-15(2) GSTA.
+    Compute: ITC claimable on each.
+  """
+)
+# -> [
+#   {
+#     "acquisition":   "office rent",
+#     "gst_inclusive": 4400.00,
+#     "full_itc":      400.00,
+#     "itc_claimable": 0.00,
+#     "denial_basis":  "s 11-15(2) — no creditable purpose; RITC not applicable",
+#     "noOverride":    true
+#   },
+#   {
+#     "acquisition":   "stationery",
+#     "gst_inclusive": 1100.00,
+#     "full_itc":      100.00,
+#     "itc_claimable": 0.00,
+#     "denial_basis":  "s 11-15(2) — no creditable purpose; RITC not applicable",
+#     "noOverride":    true
+#   }
+# ]</code></pre>
+
+  <p>Gate: GREEN — both acquisitions are clearly related to input-taxed financial supply activities. Neither is on the Division 70 RITC qualifying list. The itc-engine returns zero for both. James can claim no ITC on his office rent or stationery.</p>
+
+  <p><strong>What this illustrates:</strong> RITC is not a general concession for all costs of running a financial services business. It applies only to the defined list of acquisitions in Division 70. General overhead — office rent, stationery, cleaning, utilities — does not qualify. The supply-classifier-agent checks each acquisition against the RITC qualifying list before setting the flag. If the flag is not set, the engine returns zero. Practitioners who assume that RITC covers "all back-office costs" are overclaiming, and the noOverride flag in the workpaper will be auditable evidence of whether the engine was correctly applied.</p>
+
+  <hr />
+
+  <div class="callout warning">
+    <p><strong>Warning:</strong> As at June 2026, the key rules cited in this chapter — the RITC rate under Division 70, the RITC qualifying acquisition list, and the apportionment methodology guidance in GSTR 2006/3 — are subject to change by legislative amendment or updated ATO guidance. Verify every rate and every qualifying list against the current GSTA, the GST Regulations, and the current ATO rulings before lodging any BAS that includes an RITC claim or an input-taxed apportionment. The itc-engine applies the rules it is configured with — it does not self-update when the ATO changes its position.</p>
+  </div>
+
+  <div class="callout tip"><p><strong>Next:</strong> Chapter 06 covers mixed supplies and ITC apportionment in depth — the direct attribution method, the turnover-based method, annual adjustments for capital acquisitions under Division 129 GSTA, and the itc-apportionment-agent's calculation pipeline.</p></div>
+</section>

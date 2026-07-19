@@ -1,0 +1,678 @@
+<section class="content" id="chapter-04">
+  <h2 class="section-title"><span class="num">04</span> GST-Free Supplies — Food, Health, Education, and Exports</h2>
+  <p class="section-en">Division 38 supply categories, the food rules, health and education exemptions, and exports</p>
+  <p class="section-intro">GST-free is not the same as input-taxed. That sentence has tripped up more accountants than I care to count, and it matters enormously because the two regimes treat input tax credits in opposite ways. Under Division 38 of the GSTA 1999, certain supplies carry no GST on the output — and yet you can still claim ITCs on the inputs used to make them. That is the defining feature of a GST-free supply. Get this wrong and you either under-claim credits (leaving money on the table) or over-claim them (landing yourself in an audit). The supply-classifier-agent handles the initial classification, but the practitioner must understand the terrain before trusting the routing.</p>
+
+  <hr />
+
+  <h3 id="04.1">Division 38 — the GST-free categories</h3>
+
+  <p>Division 38 of the GSTA 1999 sets out the categories of supply that are GST-free. The main subdivisions relevant to most practices are:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Subdivision</th>
+        <th>Category</th>
+        <th>Key rule</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>38-A</td>
+        <td>Food</td>
+        <td>Basic food is GST-free; prepared, hot, or on-premises food is taxable</td>
+      </tr>
+      <tr>
+        <td>38-B</td>
+        <td>Health</td>
+        <td>Services by AHPRA-registered practitioners and NDIS-registered providers</td>
+      </tr>
+      <tr>
+        <td>38-C</td>
+        <td>Education</td>
+        <td>Courses by registered educational institutions</td>
+      </tr>
+      <tr>
+        <td>38-D</td>
+        <td>Child care</td>
+        <td>Approved child care services under the relevant legislation</td>
+      </tr>
+      <tr>
+        <td>38-E</td>
+        <td>Exports</td>
+        <td>Goods physically exported; services consumed outside Australia</td>
+      </tr>
+      <tr>
+        <td>38-J</td>
+        <td>Going concern</td>
+        <td>Supply of a going concern (s38-325) — all five statutory limbs required</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="small-note">As at June 2026. Verify the full list of GST-free categories against the current GSTA 1999 and ATO guidance before relying on this table.</p>
+
+  <p>The critical point — repeated here because it is where classification errors cluster — is that GST-free is a fundamentally different regime from input-taxed:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Regime</th>
+        <th>GST on the supply</th>
+        <th>ITC on related inputs</th>
+        <th>Governing division</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Taxable</td>
+        <td>Yes — 10%</td>
+        <td>Yes — claimable</td>
+        <td>s9-5 GSTA</td>
+      </tr>
+      <tr>
+        <td>GST-free</td>
+        <td>No</td>
+        <td>Yes — still claimable</td>
+        <td>Division 38 GSTA</td>
+      </tr>
+      <tr>
+        <td>Input-taxed</td>
+        <td>No</td>
+        <td>No — not claimable</td>
+        <td>Division 40 GSTA</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The supply-classifier-agent returns this distinction in every classification output. When it classifies a supply as GST-free, the itc-agent can still run the ITC engine against the related acquisitions. When the classification is input-taxed, the itc-agent marks those acquisitions as non-creditable and the ITC engine returns zero for them.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The GST-free vs input-taxed distinction is one of the most consequential errors I see in practice. A practitioner who classifies residential rent as "GST-free" instead of "input-taxed" will over-claim ITCs on property-related expenses and expose their client to a shortfall amount with interest. The supply-classifier-agent routes these correctly — but only if the underlying transaction data is described with enough precision for the agent to classify the supply type. Garbage-in, garbage-out applies here as much as anywhere in the stack.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="04.2">Food rules — basic food vs prepared food</h3>
+
+  <p>Subdivision 38-A governs food supplies. The structure is a default rule with exceptions stacked on top of exceptions — the kind of legislative architecture that generates classification disputes.</p>
+
+  <p>The default rule: a supply of food is GST-free (s38-2 GSTA).</p>
+
+  <p>The exceptions turn that default off. A supply of food is <em>not</em> GST-free — and therefore taxable — if it falls into one of the listed categories. The main exceptions are:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Category</th>
+        <th>GST treatment</th>
+        <th>Statutory basis</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Hot food — supplied hot for consumption</td>
+        <td>Taxable</td>
+        <td>s38-3(1)(b) GSTA</td>
+      </tr>
+      <tr>
+        <td>Prepared food — food that has been prepared for consumption</td>
+        <td>Taxable</td>
+        <td>s38-3(1)(c) GSTA, Schedule 1 item 1</td>
+      </tr>
+      <tr>
+        <td>Snack foods — confectionery, savoury snacks, soft drinks, sports drinks, sports supplements, and similar</td>
+        <td>Taxable</td>
+        <td>s38-3(1)(c) GSTA, Schedule 1</td>
+      </tr>
+      <tr>
+        <td>Food consumed on the premises — restaurant, cafe, food court</td>
+        <td>Taxable</td>
+        <td>s38-3(1)(a) GSTA</td>
+      </tr>
+      <tr>
+        <td>Catering for a function</td>
+        <td>Taxable</td>
+        <td>s38-3(1)(a)/(c) GSTA as applicable, Schedule 1 (platters, prepared meals)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p class="small-note">As at June 2026. Verify all categories against the GSTA 1999 Schedule 1 (food that is not GST-free) and Schedule 2 (GST-free beverages), and ATO food rulings, before relying on this table.</p>
+
+  <p>The supply-classifier-agent maps each food line item against these categories. Green items clear to GST-free automatically. Amber items — where the preparation state or serving method is ambiguous — route to the H3 gate.</p>
+
+  <pre><code>  /classify-supply type:food description:"plain bread loaf, unsliced, room temperature"
+
+  supply-classifier-agent → GSTA s38-2 → basic food
+  classification: GST-FREE (Subdiv 38-A)
+  confidence: GREEN
+  ITC on inputs: CLAIMABLE
+  note: No preparation, no heat, no on-premises consumption. Default GST-free applies.</code></pre>
+
+  <pre><code>  /classify-supply type:food description:"toasted focaccia, served warm, on-premises cafe"
+
+  supply-classifier-agent → GSTA s38-3(1)(b), s38-3(1)(a)
+  classification: TAXABLE
+  confidence: GREEN
+  GST rate: 10%
+  ITC on inputs: CLAIMABLE
+  note: Hot food exception AND on-premises exception both apply.</code></pre>
+
+  <hr />
+
+  <h3 id="04.3">The prepared food trap</h3>
+
+  <p>The prepared food trap catches food businesses that assume their product is GST-free because it starts as a basic food ingredient. The trap closes when the business processes, heats, or serves that ingredient in a way that triggers one of the s38-3 exceptions.</p>
+
+  <p>A bakery is the canonical example. Raw flour is a basic food ingredient — GST-free under Subdiv 38-A. Baked bread sold cold at the counter is still GST-free. A hot pastry sold warm from the display case is taxable. A sandwich assembled behind the counter is prepared food — taxable. A muffin sold cold in a paper bag might be GST-free; a muffin heated in the microwave at customer request is taxable. Every product line needs its own classification.</p>
+
+  <p>This is a major audit trigger. The ATO matches GST collected against revenue for food businesses. A bakery reporting 100% GST-free supplies on its BAS when it also sells hot pies, coffee, and toasties will attract attention. The supply-classifier-agent flags mixed food businesses as AMBER by default, routing to H3 for practitioner review of each product category before the ITC engine runs.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The prepared food trap is not a complexity problem — it is a data problem. The supply-classifier-agent can classify correctly if the transaction data is precise: product name, temperature at time of sale, and serving context. The problem is that most food business accounting data is not precise at that level. A single GLcode for "food sales" tells the agent nothing about hot vs cold, on-premises vs takeaway. Fixing the data model comes before fixing the classification. I push food businesses to code sales by product type at the point of sale system before we even touch the BAS.</p>
+  </div>
+
+  <p>The agent invocation for a mixed food business looks like this:</p>
+
+  <pre><code>  /classify-supply-batch file:bakery-product-list.csv
+
+  supply-classifier-agent processing 47 product lines...
+
+  GREEN (GST-free, Subdiv 38-A):
+    - Unsliced white bread loaf
+    - Plain bread rolls (cold, takeaway)
+    - Frozen pastry sheets (for resale)
+    - Raw cake ingredients (retail bags)
+    ... 23 lines
+
+  GREEN (Taxable, s9-5):
+    - Espresso coffee (hot beverage)
+    - Hot pies (hot food, s38-3(1)(b))
+    - Toasted sandwiches (prepared food, s38-3(1)(c))
+    ... 18 lines
+
+  AMBER (H3 required — ambiguous preparation state):
+    - "Danish pastry" — cold display vs heated on request unclear
+    - "Fruit salad" — pre-cut vs whole fruit classification uncertain
+    - "Muffin" — sold as-is vs heated on request
+    ... 6 lines
+
+  → H3 gate: practitioner must review AMBER lines before BAS is run</code></pre>
+
+  <p>The practitioner reviews each AMBER line, confirms the serving method, and updates the product classification file. Only then does the ITC engine run the BAS workpaper.</p>
+
+  <hr />
+
+  <h3 id="04.4">Worked example — Angela's Bakery (prepared food trap)</h3>
+
+  <div class="callout example">
+    <p><strong>Assumed-fact illustration.</strong> Angela, Priya, Sasha, and Wei are fictional personas. Facts are assumed for illustration only. Nothing here is tax advice.</p>
+  </div>
+
+  <p>Angela operates a suburban bakery registered for GST. Her previous BAS agent coded all sales as GST-free food. Angela engages a new practice that runs the agentic stack. The supply-classifier-agent is invoked against Angela's transaction history for the prior quarter.</p>
+
+  <pre><code>  gst-orchestrator → supply-classifier-agent
+  task: classify_food_sales
+  client: angela-bakery
+  period: Q3-2026
+  source: pos-transaction-export.csv
+
+  supply-classifier-agent processing...
+
+  Revenue breakdown by classification:
+    GST-free (Subdiv 38-A): $48,200
+      - Cold bread and rolls
+      - Untoasted packaged muffins
+      - Raw ingredients sold retail
+
+    Taxable (s9-5 GSTA): $31,600
+      - Hot pies and sausage rolls (s38-3(1)(b))
+      - Coffee and hot drinks (s38-3(1)(b), s38-3(1)(d))
+      - On-premises cafe seating (s38-3(1)(a))
+      - Sandwiches prepared to order (s38-3(1)(c))
+
+    AMBER — H3 required: $4,100
+      - "Pastry of the day" — serving temperature variable
+
+  classification confidence: AMBER (mixed file, H3 triggered)
+  → route to practitioner for AMBER review and prior period exposure check</code></pre>
+
+  <p>The H3 gate fires. The practitioner reviews Angela's "pastry of the day" sales. The POS records show the pastries are pulled from the oven at 9am and sold throughout the morning — hot for the first two hours, cooling by mid-morning. The practitioner classifies the morning sales as taxable (hot food, s38-3(1)(b)) and the afternoon sales as GST-free (cold, basic food). The product is split into two SKUs at the POS level going forward.</p>
+
+  <p>For the prior period, the practitioner identifies a GST shortfall on the taxable lines. A voluntary disclosure is prepared. The itc-agent then runs the ITC engine against Angela's bakery acquisitions — flour, supplies, equipment — and confirms full ITC claimability (all acquisitions relate to making taxable or GST-free supplies, not input-taxed supplies).</p>
+
+  <pre><code>  itc-engine.compute({
+    client: "angela-bakery",
+    period: "Q3-2026",
+    acquisitions: [
+      { description: "flour and ingredients", gst_inclusive: 8800, purpose: "mixed-gst-free-taxable" },
+      { description: "coffee equipment maintenance", gst_inclusive: 1210, purpose: "taxable" },
+      { description: "display refrigeration", gst_inclusive: 3300, purpose: "mixed-gst-free-taxable" }
+    ]
+  })
+
+  → ITC claimable (all acquisitions relate to taxable or GST-free supplies)
+  → No apportionment required (no input-taxed supplies in the mix)
+  → Total ITC: $1,210.00 (engine figure, noOverride: true)
+  → Cite: s11-5 GSTA, Subdiv 38-A, s9-5 GSTA
+  → As at: June 2026</code></pre>
+
+  <p><strong>What this illustrates:</strong> The prepared food trap is a classification failure, not an ITC failure — but it carries GST shortfall exposure on the output side. The supply-classifier-agent surfaces the misclassification by processing transaction-level data; the prior BAS agent's single-code approach missed the taxable lines entirely. The H3 gate ensures the practitioner reviews ambiguous product lines before any figure is committed to a BAS workpaper.</p>
+
+  <hr />
+
+  <h3 id="04.5">Health — AHPRA-registered practitioners</h3>
+
+  <p>Subdivision 38-B covers health supplies. The GST-free treatment is conditional on who is providing the service. The general rule: a supply of a health service is GST-free if it is provided by a health practitioner registered under the Health Practitioner Regulation National Law (as enacted in each state and territory), regulated by the Australian Health Practitioner Regulation Agency (AHPRA).</p>
+
+  <p>As at June 2026, AHPRA-registered professions include:</p>
+
+  <pre><code>  AHPRA-regulated professions (verify current list at ahpra.gov.au):
+    - Medical practitioners (doctors)
+    - Nurses and midwives
+    - Dentists and dental practitioners
+    - Pharmacists
+    - Physiotherapists
+    - Psychologists
+    - Optometrists
+    - Chiropractors
+    - Osteopaths
+    - Podiatrists
+    - Occupational therapists
+    - Chinese medicine practitioners
+    - Aboriginal and Torres Strait Islander health practitioners
+    - Paramedics
+    - Radiographers and sonographers</code></pre>
+
+  <p class="small-note">Verify the current list of AHPRA-regulated professions against ahpra.gov.au before classifying health services as GST-free. The list has expanded over time and may change.</p>
+
+  <p>The allied health trap is assuming that only AHPRA-registered practitioners can supply GST-free health services. AHPRA registration is not the statutory test for the s 38-10 table services: naturopathy, acupuncture, herbal medicine and the other listed professions are GST-free where the supplier is a recognised professional under the s 195-1 definition — AHPRA registration satisfies it for the registered professions; for unregistered professions like naturopathy, membership of a professional association with uniform national registration requirements is the test (verify GSTR 2001/8). Personal training, hypnotherapy and life coaching are not in the table and are taxable supplies under s9-5 GSTA. The supply-classifier-agent flags unregistered-profession health services as AMBER and routes to H3 when the supplier's recognised-professional status is not confirmed in the transaction data.</p>
+
+  <p>NDIS supports are GST-free under s38-38 GSTA where the participant has an NDIS plan in effect, the supports are reasonable and necessary under the plan, and there is a written agreement — provider registration is not itself the statutory test. The supply-classifier-agent checks the NDIS plan and written-agreement flags in the client profile before returning a GST-free classification.</p>
+
+  <pre><code>  /classify-supply type:health-service
+    provider:"Priya Singh, Physiotherapist"
+    description:"Initial consultation, 45 minutes"
+    provider_registration:"AHPRA PHY0001234567"
+
+  supply-classifier-agent → Subdiv 38-B GSTA
+  classification: GST-FREE
+  confidence: GREEN
+  ITC on inputs: CLAIMABLE
+  note: AHPRA registration confirmed. Physiotherapy is a regulated profession.
+        Cite: s38-10 GSTA (table item 17), Subdiv 38-B.</code></pre>
+
+  <pre><code>  /classify-supply type:health-service
+    provider:"Mindful Wellness Centre"
+    description:"60-minute naturopathy consultation"
+    provider_registration:"not provided"
+
+  supply-classifier-agent → Subdiv 38-B GSTA
+  classification: AMBER
+  confidence: AMBER
+  note: Naturopathy is s38-10 GSTA table item 9 — GST-free if the supplier is a
+        recognised professional (s195-1: membership of a professional association
+        with uniform national registration requirements). No AHPRA registration or
+        association membership on file. TAXABLE under s9-5 GSTA only if the
+        recognised-professional test is not met.
+  → H3 gate: verify association membership evidence before finalising</code></pre>
+
+  <hr />
+
+  <h3 id="04.6">Worked example — Priya's Physio practice</h3>
+
+  <p>Priya operates a physiotherapy practice as a sole trader. She is AHPRA-registered. She also sub-leases one treatment room to a naturopath (Wei) who is not AHPRA-registered. Both practitioners invoice through the same Xero file. The gst-orchestrator receives the merged transaction export.</p>
+
+  <pre><code>  gst-orchestrator → supply-classifier-agent
+  task: classify_health_services
+  client: priya-physio-practice
+  period: Q4-2026
+
+  supply-classifier-agent processing provider-level classification...
+
+  Priya Singh — AHPRA PHY0001234567
+    Services: $42,000
+    Classification: GST-FREE (Subdiv 38-B GSTA)
+    Confidence: GREEN
+    ITC on inputs: CLAIMABLE
+
+  Wei Liang — no AHPRA registration on file
+    Services: $8,400
+    Practitioner type: Naturopath (s38-10 GSTA, table item 9)
+    Classification: AMBER — GST-free if Wei is a recognised professional
+    (s195-1: membership of a professional association with uniform national
+    registration requirements); TAXABLE under s9-5 GSTA only if the test is not met
+    → H3 gate: practitioner to verify association membership evidence
+    Contingent figure if taxable: GST $763.64 (ITC engine: 1/11th of $8,400)
+    ITC on Wei's inputs: CLAIMABLE
+
+  Room sub-lease (Priya to Wei):
+    Rent received: $2,200 per month
+    Classification: AMBER — commercial lease may be taxable
+  → H3 gate: confirm whether lease is commercial (taxable) or residential (input-taxed)</code></pre>
+
+  <p>The H3 gate fires on Wei's classification and on the sub-lease. The practitioner verifies that Wei holds membership of a professional association with uniform national registration requirements — Wei's supplies are GST-free under s38-10 and the contingent GST figure is discarded. The practitioner also confirms the sub-lease is a commercial sub-lease of a treatment room — taxable under s9-5 GSTA, not input-taxed. The ITC engine runs the figures.</p>
+
+  <pre><code>  itc-engine.compute({
+    client: "priya-physio-practice",
+    period: "Q4-2026",
+    acquisitions: [
+      { description: "consumables and equipment", gst_inclusive: 4400, purpose: "gst-free-health" },
+      { description: "practice management software", gst_inclusive: 660, purpose: "mixed" },
+      { description: "room fit-out depreciation", gst_inclusive: 1100, purpose: "taxable-lease" }
+    ]
+  })
+
+  → All acquisitions relate to GST-free or taxable supplies
+  → No input-taxed supplies in scope
+  → Full ITC claimable on all acquisitions
+  → Total ITC: $560.00 (engine figure, noOverride: true)
+  → Cite: s11-5 GSTA, Subdiv 38-B, s9-5 GSTA
+  → As at: June 2026</code></pre>
+
+  <p><strong>What this illustrates:</strong> A mixed practice — AHPRA-registered physiotherapy (GST-free) alongside naturopathy whose GST-free status turns on the s195-1 recognised-professional test — requires practitioner-level classification, not business-level classification. The supply-classifier-agent handles this by processing each provider separately, but only when the transaction data includes provider identifiers. Merging all receipts into a single revenue line destroys the information the agent needs to classify correctly.</p>
+
+  <hr />
+
+  <h3 id="04.7">Education supplies</h3>
+
+  <p>Subdivision 38-C covers education supplies. A supply of education is GST-free if it is provided by a registered educational institution. The definition of registered educational institution covers schools, universities, TAFE institutions, and other providers listed on the TEQSA or ASQA registers.</p>
+
+  <p>The key boundary: a course offered by a non-registered provider is generally taxable. Coaching, tutoring, and professional development courses sold by private businesses are taxable unless the business is itself a registered provider. The supply-classifier-agent checks the provider's registration status in the entity profile before returning a GST-free classification.</p>
+
+  <p>Course materials, textbooks, and student accommodation supplied by a registered institution as part of an education supply may also be GST-free — but only where they are integral to the education supply. The supply-classifier-agent treats standalone textbook sales and accommodation as separate supplies requiring individual classification.</p>
+
+  <pre><code>  /classify-supply type:education
+    provider:"Sydney Institute of Technology"
+    provider_registration:"ASQA RTO 90123"
+    description:"Certificate IV in Accounting, 12-month course, $3,800"
+
+  supply-classifier-agent → Subdiv 38-C GSTA
+  classification: GST-FREE
+  confidence: GREEN
+  ITC on inputs: CLAIMABLE
+  note: Registered training organisation. Education supply confirmed.
+        Cite: s38-85 GSTA, Subdiv 38-C.</code></pre>
+
+  <pre><code>  /classify-supply type:education
+    provider:"Coastal Business Coaching Pty Ltd"
+    provider_registration:"not a registered training organisation"
+    description:"Leadership Masterclass, 2-day workshop, $2,200"
+
+  supply-classifier-agent → Subdiv 38-C GSTA
+  classification: TAXABLE (s9-5 GSTA)
+  confidence: GREEN
+  note: Provider is not a registered educational institution under Subdiv 38-C.
+        Supply is a taxable coaching service.
+        GST = 1/11th of $2,200 = $200.00 (engine figure)</code></pre>
+
+  <hr />
+
+  <h3 id="04.8">Exports — taxable supplies consumed outside Australia</h3>
+
+  <p>Subdivision 38-E covers exports. Exported goods and services consumed outside Australia are GST-free. This is not input-taxed — exports are GST-free, and ITCs on inputs to making exports remain fully claimable.</p>
+
+  <p>The two main categories under Subdiv 38-E:</p>
+
+  <p><strong>Goods physically exported (s38-185 GSTA):</strong> A supply of goods is GST-free if the supplier exports them from Australia before, or within 60 days after, the day the supplier receives any consideration for the supply. The goods must leave Australia. Documentary evidence of export (shipping documents, customs export declaration) is required to support the GST-free treatment.</p>
+
+  <p><strong>Services consumed outside Australia (s38-190 GSTA):</strong> A supply of services is GST-free if the recipient is outside Australia and the supply is not done in Australia or the effective use or enjoyment of the supply is outside Australia. This is the cross-border services rule — the cross-border-agent handles this classification, and ambiguous cases (where an overseas client receives the benefit partly inside Australia) route to AMBER and then H3.</p>
+
+  <pre><code>  /classify-supply type:export
+    description:"Software development services"
+    recipient:"ACME Corp, registered in Singapore"
+    delivery:"Remote delivery, no Australian consumption"
+
+  supply-classifier-agent → Subdiv 38-E GSTA s38-190
+  classification: GST-FREE
+  confidence: GREEN
+  ITC on inputs: CLAIMABLE
+  note: Recipient outside Australia. Services consumed outside Australia.
+        Documentary evidence: contract, invoice, payment record.
+        Cite: s38-190(1)(c) GSTA, Subdiv 38-E.</code></pre>
+
+  <pre><code>  /classify-supply type:export
+    description:"Training workshop delivered in Melbourne for Singapore-based client"
+    recipient:"ACME Corp, registered in Singapore"
+    delivery:"Physical delivery in Australia, attendees flew in from Singapore"
+
+  supply-classifier-agent → Subdiv 38-E GSTA s38-190
+  classification: AMBER
+  confidence: AMBER
+  note: Services delivered physically in Australia. Effective use and enjoyment
+        may be in Australia even if recipient is offshore.
+        Classification uncertain — may be TAXABLE under s9-5.
+  → H3 gate: practitioner must review whether s38-190 export exemption applies</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The export rule for services is genuinely tricky, and the supply-classifier-agent's AMBER flag on Australian-delivered services is the right call. The statutory test in s38-190 turns on where the effective use or enjoyment occurs — not where the recipient is incorporated. A Singapore company sending staff to Sydney for a training workshop is consuming that service in Australia. Getting this wrong and treating the supply as GST-free means no GST is collected when GST was due. That is a shortfall amount with general interest charge. The AMBER flag and H3 gate exist precisely for this edge case.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="04.9">Worked example — Sasha's export consultancy</h3>
+
+  <p>Sasha runs a management consulting practice in Melbourne. She has two overseas clients: a New Zealand-based manufacturing company and a Singapore technology firm. The gst-orchestrator processes Sasha's quarterly export revenue.</p>
+
+  <pre><code>  gst-orchestrator → supply-classifier-agent
+  task: classify_export_services
+  client: sasha-consulting
+  period: Q3-2026
+
+  Supply 1: NZ Manufacturing Co
+    Description: Strategic advisory services, remote delivery
+    Fee: NZD 18,000 (AUD equivalent: $16,500)
+    Delivery: All work performed in Melbourne, output sent digitally
+    Recipient: New Zealand, not in Australia
+    → Subdiv 38-E GSTA s38-190(1)(c)
+    → Classification: GST-FREE
+    → Confidence: GREEN
+    → ITC on inputs: CLAIMABLE
+
+  Supply 2: Singapore Tech Pte Ltd
+    Description: 3-day strategy workshop, delivered in Melbourne
+    Fee: SGD 15,000 (AUD equivalent: $17,200)
+    Delivery: Physical delivery, Singapore executives in Melbourne
+    → Subdiv 38-E GSTA s38-190 — UNCERTAIN
+    → Classification: AMBER
+    → Confidence: AMBER
+    → H3 gate: physical delivery in Australia — practitioner must determine
+               whether effective use is in Australia (taxable) or overseas (GST-free)</code></pre>
+
+  <p>The H3 gate fires on Supply 2. The practitioner reviews the workshop content and delivery. The workshop culminated in a strategic plan used exclusively by the Singapore business in Singapore. The practitioner concludes the effective use and enjoyment is outside Australia and classifies the supply as GST-free under s38-190(1)(c), documenting the reasoning in the BAS workpaper.</p>
+
+  <p>The ITC engine then processes Sasha's input acquisitions for the quarter.</p>
+
+  <pre><code>  itc-engine.compute({
+    client: "sasha-consulting",
+    period: "Q3-2026",
+    acquisitions: [
+      { description: "Research and data subscriptions", gst_inclusive: 1760, purpose: "export-gst-free" },
+      { description: "Travel Melbourne-Melbourne (workshop prep)", gst_inclusive: 550, purpose: "export-gst-free" },
+      { description: "Office rent — commercial lease", gst_inclusive: 4400, purpose: "mixed" },
+      { description: "Laptop and software", gst_inclusive: 3300, purpose: "mixed" }
+    ]
+  })
+
+  → All acquisitions relate to GST-free exports or general business use
+  → No input-taxed supplies — ITC fully claimable
+  → Total ITC: $910.00 (engine figure, noOverride: true)
+     Breakdown: travel $50.00, subscriptions $160.00, office $400.00, equipment $300.00
+  → Cite: s11-5 GSTA, Subdiv 38-E, s38-190 GSTA
+  → As at: June 2026
+  → NOTE: H3 classification of Supply 2 documented in workpaper ref SC-Q3-2026-004</code></pre>
+
+  <p><strong>What this illustrates:</strong> Exports are GST-free, not input-taxed — Sasha's ITC position on her consulting inputs is fully intact even though she collects no GST on her overseas clients' invoices. The AMBER flag on the physically-delivered Singapore workshop correctly surfaces an edge case in the s38-190 test; the practitioner's reasoning and decision are logged in the provenance envelope so the classification is defensible if audited. The engine figure carries a noOverride flag — the practitioner cannot override the calculated ITC amount in the workpaper.</p>
+
+  <hr />
+
+  <h3 id="04.10">ITC on GST-free supply inputs — the positive rule</h3>
+
+  <p>This deserves its own treatment because it is counter-intuitive. When a business makes only GST-free supplies, it collects no GST. But it can still claim ITCs on the inputs it acquires to make those supplies — because the supplies are for a creditable purpose under s11-5 GSTA.</p>
+
+  <p>The practical result: an exporter or a GP clinic operating on GST-free services will often receive a net GST refund from the ATO each quarter, because the ITCs on their inputs exceed the GST they collect (which is zero). This is not a problem — it is the intended operation of the GST system for GST-free suppliers.</p>
+
+  <p>The itc-agent flags these net refund positions for practitioner awareness before the BAS is finalised. Persistent large refund positions can attract ATO verification activity, so documentation of the GST-free supply basis should be tight.</p>
+
+  <pre><code>  itc-agent → bas-agent
+  signal: net-refund-position
+  client: wei-export-logistics
+  period: Q3-2026
+  gst_collected: $0.00
+  itc_claimed: $3,400.00
+  net_position: -$3,400.00 (refund)
+  basis: All supplies are GST-free exports under Subdiv 38-E GSTA
+  note: Refund position may trigger ATO verification.
+        Ensure export documentation (shipping declarations, contracts)
+        is on file before BAS is lodged.
+  → H3 gate: practitioner review before lodgement recommended for refund BAS</code></pre>
+
+  <hr />
+
+  <h3 id="04.11">Worked example — Wei's export logistics business</h3>
+
+  <p>Wei operates a freight forwarding business that exclusively handles exports. All his supplies are GST-free under Subdiv 38-E GSTA — he arranges the physical export of goods from Australia. His quarterly BAS consistently returns a refund because he claims ITCs on his inputs (office costs, vehicle expenses, software) but collects no GST.</p>
+
+  <pre><code>  gst-orchestrator → supply-classifier-agent
+  task: classify_freight_services
+  client: wei-export-logistics
+  period: Q3-2026
+
+  supply-classifier-agent processing 124 transaction lines...
+
+  All supplies: Freight forwarding and export facilitation
+  Recipient: Offshore entities in 7 countries
+  Goods: Physically exported from Australia
+  Documentation: Customs export declarations on file for all shipments
+
+  Classification: GST-FREE (Subdiv 38-E GSTA s38-185)
+  Confidence: GREEN
+  Total revenue classified GST-free: $186,000
+  → No GST collected
+  → ITC on inputs: FULLY CLAIMABLE</code></pre>
+
+  <pre><code>  itc-engine.compute({
+    client: "wei-export-logistics",
+    period: "Q3-2026",
+    acquisitions: [
+      { description: "Fleet vehicle fuel and maintenance", gst_inclusive: 11000, purpose: "export-gst-free" },
+      { description: "Warehousing costs", gst_inclusive: 16500, purpose: "export-gst-free" },
+      { description: "Customs software licence", gst_inclusive: 2200, purpose: "export-gst-free" },
+      { description: "Office rent — commercial", gst_inclusive: 5500, purpose: "export-gst-free" },
+      { description: "Accounting and BAS fees", gst_inclusive: 2200, purpose: "export-gst-free" }
+    ]
+  })
+
+  → All acquisitions: creditable purpose (inputs to GST-free exports)
+  → Full ITC claimable under s11-5 GSTA
+  → Total ITC: $3,400.00 (engine figure, noOverride: true)
+  → Net BAS position: refund of $3,400.00
+  → Cite: s11-5 GSTA, Subdiv 38-E GSTA, s38-185 GSTA
+  → As at: June 2026
+
+  itc-agent → bas-agent
+  signal: net-refund-BAS
+  amount: $3,400.00
+  recommendation: Attach export declaration bundle before lodgement
+  → H1 gate: BAS agent or registered tax agent lodgement required</code></pre>
+
+  <p>The H1 gate fires at lodgement. Wei's BAS agent reviews the refund position, confirms the export documentation bundle is attached, and lodges the BAS through the registered agent portal.</p>
+
+  <p><strong>What this illustrates:</strong> A business making 100% GST-free supplies can — and should — claim full ITCs on its inputs. The net refund is the correct result; the ATO system is designed to refund this amount. The H1 gate for lodgement and the documentation requirement for the refund position are both correct process steps: the practitioner must be satisfied the documentation supports the GST-free classification before committing the refund claim.</p>
+
+  <hr />
+
+  <h3 id="04.12">The supply-classifier-agent decision tree for Division 38</h3>
+
+  <p>The supply-classifier-agent runs the following decision logic for Division 38 classification:</p>
+
+  <pre><code>  supply-classifier-agent: Division 38 decision tree
+
+  1. Is the supply a supply of food?
+     YES → apply Subdiv 38-A default (GST-free)
+           then check s38-3 exceptions:
+             - Hot food? → TAXABLE (s38-3(1)(b))
+             - Prepared food? → TAXABLE (s38-3(1)(c), Schedule 1)
+             - Schedule 1 snack food / non-Schedule-2 beverage? → TAXABLE (s38-3(1)(c)/(d))
+             - On-premises consumption? → TAXABLE (s38-3(1)(a))
+             - Catering? → TAXABLE (s38-3(1)(a)/(c))
+           None apply → GST-FREE (GREEN)
+           Ambiguous temperature/serving context → AMBER → H3
+
+  2. Is the supply a supply of health services?
+     YES → is it a medical service (s38-7) or in the s38-10 table?
+             In scope → check recognised-professional status (s195-1):
+               AHPRA-registered, or association member with uniform national
+               registration requirements → GST-FREE under Subdiv 38-B (GREEN)
+               Status unconfirmed → AMBER → H3 (verify membership evidence)
+             Not in the table (e.g. personal training, life coaching) → TAXABLE (GREEN)
+             NDIS support? → check s38-38 conditions (plan in effect, reasonable
+               and necessary, written agreement) → GST-FREE
+
+  3. Is the supply a supply of education?
+     YES → check provider registration (TEQSA/ASQA)
+             Registered → GST-FREE under Subdiv 38-C (GREEN)
+             Not registered → TAXABLE (GREEN)
+
+  4. Is the supply an export?
+     YES → goods physically exported? → GST-FREE under s38-185 (GREEN if docs on file)
+           services? → recipient outside Australia + effective use outside Australia?
+             BOTH confirmed → GST-FREE under s38-190 (GREEN)
+             Physical delivery in Australia → AMBER → H3
+
+  5. None of the above → supply-classifier-agent routes to taxable or input-taxed
+     analysis under s9-5 or Division 40.</code></pre>
+
+  <hr />
+
+  <h3 id="04.13">Common Division 38 misclassifications</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Misclassification</th>
+        <th>Correct treatment</th>
+        <th>Impact</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>All bakery/food-shop revenue coded GST-free</td>
+        <td>Prepared, hot, and on-premises food is taxable under s38-3</td>
+        <td>GST shortfall, interest, possible penalties</td>
+      </tr>
+      <tr>
+        <td>Non-AHPRA health services classified GST-free</td>
+        <td>Taxable under s9-5 unless the service is in the s38-10 table and the recognised-professional test (s195-1) is met</td>
+        <td>GST not collected on taxable supplies</td>
+      </tr>
+      <tr>
+        <td>Private tutoring treated as GST-free education</td>
+        <td>Taxable unless provider is a registered institution (Subdiv 38-C)</td>
+        <td>GST shortfall</td>
+      </tr>
+      <tr>
+        <td>Exports misclassified as input-taxed</td>
+        <td>Exports are GST-FREE — ITCs on inputs remain claimable</td>
+        <td>ITC under-claim — money left on table</td>
+      </tr>
+      <tr>
+        <td>Residential rent called GST-free</td>
+        <td>Residential rent is INPUT-TAXED under Subdiv 40-B — no ITC on inputs</td>
+        <td>ITC over-claim — shortfall and audit exposure</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The last row in that table is not a Division 38 error — residential rent is Division 40 — but I include it because it is the single most common misclassification I see when a practitioner confuses "no GST on the supply" with "GST-free." Residential rent is input-taxed. The distinction has real ITC consequences and the supply-classifier-agent treats the two regimes as fundamentally different code paths.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The supply-classifier-agent's AMBER routing for ambiguous Division 38 classification is not a weakness — it is the correct epistemic position. The agent has access to transaction descriptions, not the physical reality of how a pie is served or whether a workshop's effective benefit is consumed in Singapore or Sydney. The H3 gate exists to put those judgment calls in the hands of the practitioner who can ask the client. Removing the AMBER flag to make the output "cleaner" would just push the error downstream into the BAS lodgement, where it is harder and more expensive to fix.</p>
+  </div>
+
+  <hr />
+
+  <div class="callout tip"><p><strong>Next:</strong> Chapter 05 covers input-taxed supplies under Division 40 — financial supplies, residential rent, and the apportionment problem that arises when a business makes both taxable and input-taxed supplies in the same period.</p></div>
+</section>

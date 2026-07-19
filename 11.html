@@ -1,0 +1,890 @@
+<section class="content" id="chapter-11">
+  <h2 class="section-title"><span class="num">11</span> BAS Preparation and Lodgement</h2>
+  <p class="section-en">BAS structure, lodgement frequencies, due dates, the H1 gate for BAS agents, and the bas-agent</p>
+  <p class="section-intro">The BAS is the document that makes all of the classification and computation work visible to the ATO. Every supply type classified, every ITC computed, every apportionment approved by a practitioner — it all converges into a single periodic statement with labelled fields, a net liability, and a lodgement deadline. The BAS is also where the H1 gate is hardest: a BAS agent or registered tax agent must lodge, and that requirement is non-delegable. Agents prepare. Practitioners lodge. This chapter covers the BAS structure, the three lodgement frequencies, the quarterly due dates, electronic lodgement, the H1 gate at lodgement, and the bas-agent that assembles the completed BAS and runs the pre-lodge check before handing it to the practitioner.</p>
+
+  <hr />
+
+  <h3 id="11.1">1. BAS Structure — The Key Labels</h3>
+
+  <p>The business activity statement is a single form, but it is composed of distinct label sets that each report a different tax obligation. A registered GST entity completing a full quarterly BAS will encounter GST labels, PAYG withholding labels, PAYG instalment labels, and fuel tax credit labels. For an agentic system, each label is a named slot that the bas-agent must populate from the ITC engine's output.</p>
+
+  <p>The GST labels are the core of this book. The others are populated by separate engines or entered manually by the practitioner. The bas-agent owns GST label population. It does not own the PAYG or fuel tax credit computations unless those are in scope.</p>
+
+  <h4>1.1 GST Labels</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Label</th>
+        <th>Description</th>
+        <th>Engine source</th>
+        <th>Statutory basis</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>G1</td>
+        <td>Total sales (GST-inclusive where taxable; GST-exclusive where GST-free or input-taxed)</td>
+        <td>ITC engine — transaction totals</td>
+        <td>s9-5, Division 38, Division 40 GSTA</td>
+      </tr>
+      <tr>
+        <td>G2</td>
+        <td>Export sales (GST-free under Division 38)</td>
+        <td>ITC engine — GST-free export flag</td>
+        <td>s38-185 GSTA</td>
+      </tr>
+      <tr>
+        <td>G3</td>
+        <td>Other GST-free sales (basic food, health, education — not exports)</td>
+        <td>ITC engine — GST-free non-export flag</td>
+        <td>Division 38 GSTA</td>
+      </tr>
+      <tr>
+        <td>G4</td>
+        <td>Input-taxed sales (financial supplies, residential rent)</td>
+        <td>ITC engine — input-taxed flag</td>
+        <td>Division 40 GSTA</td>
+      </tr>
+      <tr>
+        <td>G10</td>
+        <td>Capital acquisitions (creditable purpose, GST-inclusive)</td>
+        <td>ITC engine — capital acquisition flag</td>
+        <td>s11-5 GSTA</td>
+      </tr>
+      <tr>
+        <td>G11</td>
+        <td>Non-capital acquisitions (creditable purpose, GST-inclusive)</td>
+        <td>ITC engine — non-capital acquisition flag</td>
+        <td>s11-5 GSTA</td>
+      </tr>
+      <tr>
+        <td>1A</td>
+        <td>GST on sales — GST collected on taxable supplies</td>
+        <td>ITC engine — 1/11th of taxable GST-inclusive sales</td>
+        <td>s9-70 GSTA</td>
+      </tr>
+      <tr>
+        <td>1B</td>
+        <td>GST on purchases — ITC claims on creditable acquisitions</td>
+        <td>ITC engine — 1/11th of creditable GST-inclusive purchases</td>
+        <td>s11-5, s11-25 GSTA</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Net GST is computed as 1A minus 1B. If 1A exceeds 1B, the entity remits the difference to the ATO. If 1B exceeds 1A, the entity is entitled to a refund of the excess.</p>
+
+  <div class="callout warning">
+    <p><strong>Critical:</strong> Net GST = 1A minus 1B. The ITC engine owns both 1A and 1B. Neither label may be manually overridden without an H3 gate and practitioner sign-off. The <code>noOverride: true</code> flag on each engine-computed figure is checked by the bas-agent at the pre-lodge step. Verify the BAS label definitions against ATO instructions as at June 2026 before relying.</p>
+  </div>
+
+  <h4>1.2 PAYG Withholding Labels</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Label</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>W1</td>
+        <td>Total salary, wages, and other withholding payments</td>
+      </tr>
+      <tr>
+        <td>W2</td>
+        <td>Total amounts withheld from W1 payments</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h4>1.3 PAYG Instalment Labels</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Label</th>
+        <th>Description</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>T1</td>
+        <td>PAYG instalment income</td>
+      </tr>
+      <tr>
+        <td>T2</td>
+        <td>PAYG instalment rate (percentage set by ATO)</td>
+      </tr>
+      <tr>
+        <td>T3</td>
+        <td>New varied instalment amount (where entity varies)</td>
+      </tr>
+      <tr>
+        <td>T4</td>
+        <td>Reason for variation code</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h4>1.4 Fuel Tax Credit Label</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Label</th>
+        <th>Description</th>
+        <th>Note</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>C1</td>
+        <td>Fuel tax credits claimed for the period</td>
+        <td>Applies to eligible fuel used in business activities. Verify eligibility and rates against ATO as at June 2026.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The bas-agent's responsibility is the GST labels: G1, G2, G3, G4, G10, G11, 1A, and 1B. PAYG and fuel tax credit labels are populated separately. The completed BAS passes to the H1 gate with all labels present and the pre-lodge check complete.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The label structure is deceptively simple. Eight GST labels, two PAYG withholding labels, four PAYG instalment labels, one fuel label. But each label requires correct classification upstream. G4 is wrong if residential rent was misclassified as GST-free. 1B is wrong if the ITC engine was not called or if the tax invoice check was skipped. The BAS is the downstream test of everything that happened in the classification and computation pipeline.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="11.2">2. Lodgement Frequencies</h3>
+
+  <p>The ATO assigns BAS lodgement frequencies based on the entity's withholding and turnover profile. There are three frequencies: monthly, quarterly, and annual. The frequency determines both how often the BAS is lodged and the due dates that apply. Verify the frequency assigned to a specific entity against the ATO's records — the gst-orchestrator checks the entity's registered frequency as part of the pre-lodge context assembly.</p>
+
+  <h4>2.1 Monthly</h4>
+
+  <p>Monthly BAS lodgement applies to large withholders — entities whose annual PAYG withholding liability exceeds a threshold set by the ATO. As at June 2026, the large withholder threshold is $1 million per annum in PAYG withholding. Verify this threshold against ATO guidance before relying — it can be varied by legislative instrument.</p>
+
+  <p>Monthly lodgers report GST, PAYG withholding, and PAYG instalments each month. The GST cycle is monthly, which provides the ATO with more frequent revenue and gives the entity more frequent reconciliation checkpoints. For a large entity with high transaction volumes, monthly BAS cycles also mean monthly ITC refunds, which can be significant for exporters with persistent 1B exceeding 1A positions.</p>
+
+  <h4>2.2 Quarterly</h4>
+
+  <p>Quarterly is the default frequency for most registered businesses. The four quarters align to the Australian financial year:</p>
+
+  <ul>
+    <li>Quarter 1 (Q1): 1 July to 30 September</li>
+    <li>Quarter 2 (Q2): 1 October to 31 December</li>
+    <li>Quarter 3 (Q3): 1 January to 31 March</li>
+    <li>Quarter 4 (Q4): 1 April to 30 June</li>
+  </ul>
+
+  <p>The bas-agent defaults to quarterly frequency unless the entity's registered frequency is monthly or annual. The gst-orchestrator reads the entity context at session open and attaches the frequency to every downstream agent call.</p>
+
+  <h4>2.3 Annual</h4>
+
+  <p>Annual BAS lodgement is available by election for small businesses whose annual GST turnover is below the ATO's small business threshold. As at June 2026, eligible entities may elect to lodge annually if their current annual GST turnover is below $75,000 (or $150,000 for NFPs). Verify eligibility against ATO guidance as at June 2026 — the conditions for annual lodgement can change.</p>
+
+  <p>Annual lodgers still pay GST instalments quarterly. The annual BAS reconciles the instalments against the actual liability for the year. Annual lodgement reduces administrative burden but delays the detection of classification errors — the reconciliation happens once a year rather than four times.</p>
+
+  <div class="callout warning">
+    <p><strong>VERIFY:</strong> Lodgement frequency thresholds and eligibility conditions are set by legislative instrument and ATO administrative practice. Figures cited as at June 2026. Verify against ATO before advising any client on their lodgement frequency. The gst-orchestrator should source the entity's assigned frequency from the ATO's system directly, not from a cached value.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="11.3">3. Quarterly Due Dates</h3>
+
+  <p>Quarterly BAS due dates are statutory or ATO-set deadlines. Missing a due date incurs failure to lodge (FTL) penalties. The H1 gate fires when the bas-agent detects a lodgement deadline within its threshold window — because lodgement is a practitioner-only action, the gate fires to alert the BAS agent or registered tax agent that the completed BAS is ready for review and lodgement.</p>
+
+  <div class="callout warning">
+    <p><strong>VERIFY:</strong> All due dates below are stated as at June 2026. BAS due dates can be varied by legislative instrument, ATO operational decision, or disaster relief relief measures. Always verify against the ATO's current due date schedule before relying. Tax agents receive extended due dates under the tax agent lodgement program — verify the current extension schedule with the Tax Practitioners Board and ATO.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Quarter</th>
+        <th>Period covered</th>
+        <th>Standard due date</th>
+        <th>Note</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Q1</td>
+        <td>1 July – 30 September</td>
+        <td>28 October</td>
+        <td>Verify against ATO as at June 2026</td>
+      </tr>
+      <tr>
+        <td>Q2</td>
+        <td>1 October – 31 December</td>
+        <td>28 February</td>
+        <td>Not 28 January — Q2 is extended to 28 February. Verify against ATO as at June 2026.</td>
+      </tr>
+      <tr>
+        <td>Q3</td>
+        <td>1 January – 31 March</td>
+        <td>28 April</td>
+        <td>Verify against ATO as at June 2026</td>
+      </tr>
+      <tr>
+        <td>Q4</td>
+        <td>1 April – 30 June</td>
+        <td>28 July</td>
+        <td>Verify against ATO as at June 2026</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Q2 deserves particular attention. The standard due date for the October–December quarter is 28 February, not 28 January. This is one of the most commonly misquoted dates in BAS practice. The bas-agent's deadline monitor is hard-coded with 28 February for Q2 and will flag as incorrect any manually entered date of 28 January for that quarter.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The Q2 due date is the one I see misquoted most often in practice — both by clients and occasionally by practitioners who have internalised "end of January" from a prior year or another jurisdiction. Hard-coding the correct dates into the bas-agent's deadline monitor is one of the simplest high-value uses of an agentic system: it cannot misremember a date.</p>
+  </div>
+
+  <p>Tax agents who are registered with the Tax Practitioners Board and comply with the ATO's tax agent lodgement program receive extended due dates. These extensions apply per quarter and can extend the deadline by several weeks. Verify the current extension schedule against ATO and TPB guidance as at June 2026 — extensions are subject to the entity maintaining compliance and the tax agent being in good standing.</p>
+
+  <p>The bas-agent's deadline monitor fires a deadline alert when a BAS due date falls within 14 days. The alert is routed to the practitioner as an H1 gate event — the agent cannot lodge; the practitioner must act.</p>
+
+  <pre><code>bas-agent.deadline_monitor({
+  "entity": "Meridian Consulting Pty Ltd",
+  "period": "Q2 FY2027",
+  "quarter_end": "2026-12-31",
+  "standard_due_date": "2027-02-28",
+  "tax_agent_extension": true,
+  "check_date": "2027-02-14"
+})
+// returns: {
+//   "days_to_due": 14,
+//   "alert": "H1 gate — BAS due within 14 days",
+//   "action": "Route completed BAS to practitioner for review and lodgement",
+//   "lodgement_method": "ATO Online Services for Business or Tax Agent Portal",
+//   "as_at": "2026-06"
+// }
+</code></pre>
+
+  <hr />
+
+  <h3 id="11.4">4. Electronic Lodgement</h3>
+
+  <p>BAS lodgement in Australia is overwhelmingly electronic. The ATO provides two primary electronic channels:</p>
+
+  <ul>
+    <li><strong>ATO Online Services for Business:</strong> For entities lodging their own BAS. The entity's authorised officer logs in via myGovID and submits through the Online Services portal.</li>
+    <li><strong>Tax Agent Portal (Online Services for Agents):</strong> For registered tax agents and BAS agents lodging on behalf of clients. Agents access the portal with their own myGovID credentials under their practice's registration.</li>
+  </ul>
+
+  <p>Paper lodgement is available but uncommon. The ATO encourages electronic lodgement for accuracy, speed, and real-time confirmation of receipt. The bas-agent produces a lodgement-ready data package in a format compatible with the ATO's electronic submission standards. The practitioner uses this package when lodging through the portal.</p>
+
+  <pre><code>bas-agent.export_lodge_package({
+  "entity": "Meridian Consulting Pty Ltd",
+  "abn": "98 765 432 101",
+  "period": "Q2 FY2027",
+  "labels": {
+    "G1": 550000.00,
+    "G2": 0.00,
+    "G3": 0.00,
+    "G4": 0.00,
+    "G10": 22000.00,
+    "G11": 165000.00,
+    "W1": 180000.00,
+    "W2": 42300.00,
+    "1A": 50000.00,
+    "1B": 17000.00
+  },
+  "net_gst": 33000.00,
+  "format": "ato_electronic"
+})
+// returns: {
+//   "package_id": "BAS-Q2FY27-MC-001",
+//   "status": "ready_for_lodgement",
+//   "gate": "H1",
+//   "action": "Practitioner review and lodgement required",
+//   "lodge_via": "Tax Agent Portal or ATO Online Services for Business",
+//   "as_at": "2026-06"
+// }
+</code></pre>
+
+  <div class="callout warning">
+    <p><strong>H1 gate:</strong> The bas-agent produces the lodgement-ready package but cannot submit it. Submission requires a registered BAS agent or registered tax agent to authenticate through the ATO portal under their own credentials. This is a regulatory requirement under the Tax Agent Services Act 2009. The H1 gate is non-delegable.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="11.5">5. The H1 Gate — BAS Agent or Registered Tax Agent Lodgement</h3>
+
+  <p>The H1 gate at BAS lodgement is the most consequential gate in this system. It is not a discretionary checkpoint. It is a regulatory requirement. Under the Tax Agent Services Act 2009 (TASA 2009), lodging a BAS for a fee or reward is a BAS service, and providing a BAS service requires registration as a BAS agent or registered tax agent with the Tax Practitioners Board.</p>
+
+  <p>An entity can lodge its own BAS — that is not a BAS service. But when a practitioner, software provider, or agent (human or automated) lodges on behalf of a client for a fee or in the course of a practice, TASA 2009 requires the lodging party to be a registered BAS agent or registered tax agent.</p>
+
+  <p>The bas-agent in this system is a software agent. It is not a BAS agent or registered tax agent. It cannot lodge. The H1 gate fires at every lodgement event without exception. This is hard-coded — there is no configuration or flag that suppresses the H1 gate at lodgement.</p>
+
+  <pre><code>// SPINE RULE: H1 GATE AT LODGEMENT — NON-DELEGABLE
+// bas-agent.lodge() does not exist.
+// bas-agent.prepare_for_lodge() produces the workpaper and fires the H1 gate.
+// The practitioner reviews, signs, and lodges.
+// No configuration may suppress the H1 gate at this step.
+// statutory_basis: Tax Agent Services Act 2009; Tax Practitioners Board requirements.
+// suppressH1: false — always
+</code></pre>
+
+  <p>The H1 gate at lodgement requires the practitioner to complete three steps before submission:</p>
+
+  <ol>
+    <li><strong>Review:</strong> Confirm that all labels are populated, totals reconcile, and the pre-lodge check has passed.</li>
+    <li><strong>Sign:</strong> The practitioner (BAS agent or registered tax agent) attaches their name, registration number, and the date of review to the workpaper.</li>
+    <li><strong>Lodge:</strong> The practitioner submits through the ATO portal under their own credentials.</li>
+  </ol>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The H1 gate at lodgement is not a technical limitation of the bas-agent. It is the correct design. Regulated tax obligations require a regulated professional to stand behind the lodgement. That accountability is what the H1 gate enforces. An agentic system that bypassed this gate — even if technically capable of submitting a form — would be operating outside the law and exposing the practice to TASA 2009 liability.</p>
+  </div>
+
+  <h4>5.1 H1 Gate — What the Agent Does and Does Not Do</h4>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Action</th>
+        <th>bas-agent</th>
+        <th>Practitioner (H1)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Classify transactions into supply types</td>
+        <td>Yes — routes to supply-classifier-agent</td>
+        <td>Reviews AMBER and RED classifications</td>
+      </tr>
+      <tr>
+        <td>Compute 1A and 1B via ITC engine</td>
+        <td>Yes — calls itc-engine</td>
+        <td>Reviews engine outputs on workpaper</td>
+      </tr>
+      <tr>
+        <td>Populate BAS labels G1–G11, 1A, 1B</td>
+        <td>Yes — from engine outputs</td>
+        <td>Confirms totals at review</td>
+      </tr>
+      <tr>
+        <td>Run pre-lodge check</td>
+        <td>Yes — reconciliation and tax invoice check</td>
+        <td>Reviews pre-lodge check report</td>
+      </tr>
+      <tr>
+        <td>Export lodgement package</td>
+        <td>Yes — ATO-format data package</td>
+        <td>Receives and uses the package</td>
+      </tr>
+      <tr>
+        <td>Lodge with the ATO</td>
+        <td>No — H1 gate fires</td>
+        <td>Yes — sole actor at lodgement</td>
+      </tr>
+      <tr>
+        <td>Sign the lodgement</td>
+        <td>No</td>
+        <td>Yes — under their own TPB registration</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr />
+
+  <h3 id="11.6">6. The bas-agent — BAS Assembly and Pre-Lodge Check</h3>
+
+  <p>The bas-agent is the final assembly agent in the GST pipeline. It receives the classified transaction list from the gst-orchestrator — each transaction already tagged with its supply type, confidence level, and gate status — and converts that list into a completed BAS workpaper with all labels populated. It then runs the pre-lodge check before routing to the H1 gate.</p>
+
+  <h4>6.1 Inputs to the bas-agent</h4>
+
+  <p>The bas-agent receives the following from the gst-orchestrator at the close of the classification pipeline:</p>
+
+  <pre><code>{
+  "session_id": "gst-2026-q3-mc-001",
+  "entity": "Meridian Consulting Pty Ltd",
+  "abn": "98 765 432 101",
+  "period": "Q3 FY2026",
+  "quarter": "Q3",
+  "lodgement_frequency": "quarterly",
+  "classified_transactions": [
+    { "id": "INV-0441", "type": "output_taxable", "gst_incl": 55000.00, "gst": 5000.00 },
+    { "id": "INV-0442", "type": "output_taxable", "gst_incl": 22000.00, "gst": 2000.00 },
+    { "id": "PUR-0088", "type": "input_capital", "gst_incl": 11000.00, "itc": 1000.00, "tax_invoice": true },
+    { "id": "PUR-0089", "type": "input_non_capital", "gst_incl": 5500.00, "itc": 500.00, "tax_invoice": true }
+  ],
+  "amber_flags": [],
+  "h3_gates_cleared": []
+}
+</code></pre>
+
+  <h4>6.2 The ITC Engine Calls</h4>
+
+  <p>The bas-agent does not compute 1A or 1B itself. It calls the ITC engine for each label:</p>
+
+  <pre><code>itc-engine.aggregate({
+  "label": "1A",
+  "transactions": [
+    { "id": "INV-0441", "type": "output_taxable", "gst_incl": 55000.00 },
+    { "id": "INV-0442", "type": "output_taxable", "gst_incl": 22000.00 }
+  ],
+  "formula": "1/11th of GST-inclusive price per taxable output",
+  "as_at": "2026-06"
+})
+// returns: { "label": "1A", "total": 7000.00, "noOverride": true, "as_at": "2026-06" }
+</code></pre>
+
+  <pre><code>itc-engine.aggregate({
+  "label": "1B",
+  "transactions": [
+    { "id": "PUR-0088", "type": "input_capital", "gst_incl": 11000.00 },
+    { "id": "PUR-0089", "type": "input_non_capital", "gst_incl": 5500.00 }
+  ],
+  "formula": "1/11th of GST-inclusive price per creditable acquisition",
+  "as_at": "2026-06"
+})
+// returns: { "label": "1B", "total": 1500.00, "noOverride": true, "as_at": "2026-06" }
+</code></pre>
+
+  <h4>6.3 The Pre-Lodge Check</h4>
+
+  <p>Before routing the BAS to the H1 gate, the bas-agent runs a pre-lodge check. The check has three components:</p>
+
+  <ol>
+    <li><strong>Totals reconciliation:</strong> G1 (total sales) = taxable sales + G2 + G3 + G4. 1A = sum of GST on all taxable outputs. 1B = sum of ITCs on all creditable acquisitions. Net GST = 1A minus 1B.</li>
+    <li><strong>Tax invoice check:</strong> Every ITC claim above $82.50 (GST-inclusive) must have a confirmed tax invoice. The pre-lodge check flags any ITC above the threshold where <code>tax_invoice: false</code>.</li>
+    <li><strong>Gate status check:</strong> No AMBER or RED classification may flow through to the BAS without a cleared H3 gate. If any uncleared AMBER flag is present, the pre-lodge check fails and the BAS is blocked from routing to H1 until the flag is resolved.</li>
+  </ol>
+
+  <pre><code>bas-agent.pre_lodge_check({
+  "session_id": "gst-2026-q3-mc-001",
+  "labels": {
+    "G1": 77000.00,
+    "G2": 0.00,
+    "G3": 0.00,
+    "G4": 0.00,
+    "G10": 11000.00,
+    "G11": 5500.00,
+    "1A": 7000.00,
+    "1B": 1500.00,
+    "net_gst": 5500.00
+  },
+  "itc_above_threshold": [
+    { "id": "PUR-0088", "amount": 11000.00, "tax_invoice": true },
+    { "id": "PUR-0089", "amount": 5500.00, "tax_invoice": true }
+  ],
+  "amber_flags_uncleared": []
+})
+// returns: {
+//   "totals_reconcile": true,
+//   "tax_invoices_confirmed": true,
+//   "no_uncleared_amber": true,
+//   "pre_lodge_check": "PASS",
+//   "gate": "H1",
+//   "action": "Route to practitioner for review and lodgement",
+//   "as_at": "2026-06"
+// }
+</code></pre>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The pre-lodge check is where the agentic system earns its keep. A human preparing a BAS manually might reconcile G1 to the sales ledger and call it done. The bas-agent checks every ITC for a tax invoice, confirms every AMBER flag is cleared, and verifies the arithmetic end-to-end. That happens in milliseconds on a transaction set that would take hours to check manually. The H1 gate still fires — the practitioner still reviews — but they review a pre-verified document, not a raw draft.</p>
+  </div>
+
+  <h4>6.4 The Completed BAS Workpaper</h4>
+
+  <p>The bas-agent produces a structured workpaper that the practitioner receives at the H1 gate:</p>
+
+  <pre><code>WORKPAPER: BAS Preparation — Q3 FY2026
+Entity: Meridian Consulting Pty Ltd
+ABN: 98 765 432 101
+Period: 1 January 2026 – 31 March 2026
+Due date: 28 April 2026 [VERIFY against ATO as at June 2026]
+Prepared by: bas-agent (automated — H1 gate required for lodgement)
+Session ID: gst-2026-q3-mc-001
+
+GST LABELS:
+  G1 Total sales:             $77,000.00
+  G2 Export sales:                 $0.00
+  G3 Other GST-free sales:         $0.00
+  G4 Input-taxed sales:            $0.00
+  G10 Capital acquisitions:    $11,000.00
+  G11 Non-capital acquisitions: $5,500.00
+
+  1A GST on sales:             $7,000.00  [ITC engine — 1/11th; noOverride: true]
+  1B GST on purchases:         $1,500.00  [ITC engine — 1/11th; noOverride: true]
+  Net GST payable:             $5,500.00
+
+PRE-LODGE CHECK: PASS
+  Totals reconcile: YES
+  Tax invoices confirmed (above $82.50): YES (2/2)
+  Uncleared AMBER flags: NONE
+
+H1 GATE FIRED: Practitioner review and lodgement required.
+  Lodge via: ATO Online Services for Business or Tax Agent Portal
+  Statutory basis: Tax Agent Services Act 2009
+
+As at: June 2026. Verify all figures and dates before lodgement.
+noOverride: true (engine-computed labels 1A and 1B)
+</code></pre>
+
+  <p>The audit-trail-agent records the completed workpaper and the H1 gate event:</p>
+
+  <pre><code>audit-trail-agent.record({
+  "event": "bas_prepared",
+  "entity": "Meridian Consulting Pty Ltd",
+  "period": "Q3 FY2026",
+  "session_id": "gst-2026-q3-mc-001",
+  "labels_1A": 7000.00,
+  "labels_1B": 1500.00,
+  "net_gst": 5500.00,
+  "pre_lodge_check": "PASS",
+  "gate_fired": "H1",
+  "action": "Awaiting practitioner review and lodgement",
+  "as_at": "2026-06"
+})
+</code></pre>
+
+  <hr />
+
+  <h3 id="11.7">7. Worked Examples</h3>
+
+  <div class="example">
+    <h4>Example 1 — Robert: Quarterly BAS — Services Business (Taxable Outputs Only)</h4>
+    <p><em>Assumed-fact illustration. All figures, entity names, and facts are fabricated for educational purposes. Verify against GSTA 1999, TASA 2009, and ATO guidance before relying on any classification, computation, or due date.</em></p>
+
+    <p>Robert is the director of Summit Advisory Pty Ltd, a management consulting firm registered for GST. For Q1 FY2027 (1 July 2026 to 30 September 2026), the firm invoiced five clients for consulting services totalling $330,000 (GST-inclusive). It incurred staff expenses, software subscriptions, and office costs totalling $44,000 (GST-inclusive), all on tax-invoiced supplier invoices. The standard due date for Q1 is 28 October 2026.</p>
+
+    <p>The gst-orchestrator is invoked:</p>
+
+    <pre><code>/run gst-orchestrator --entity "Summit Advisory Pty Ltd" --abn 11223344556 --period Q1-FY2027
+</code></pre>
+
+    <p>All outputs are classified as taxable (s9-5 GSTA, GREEN). All purchases are creditable acquisitions (s11-5 GSTA, GREEN, tax invoices confirmed). The orchestrator fans out to the bas-agent:</p>
+
+    <pre><code>Task("bas-agent", {
+  "entity": "Summit Advisory Pty Ltd",
+  "abn": "11223344556",
+  "period": "Q1 FY2027",
+  "quarter": "Q1",
+  "due_date": "2026-10-28",
+  "classified_transactions": {
+    "output_taxable_gst_incl": 330000.00,
+    "input_creditable_gst_incl": 44000.00,
+    "all_tax_invoices_confirmed": true
+  }
+})
+</code></pre>
+
+    <p>The bas-agent calls the ITC engine for 1A and 1B:</p>
+
+    <pre><code>itc-engine.aggregate({ "label": "1A", "gst_incl": 330000.00, "formula": "1/11th" })
+// returns: { "label": "1A", "total": 30000.00, "noOverride": true }
+
+itc-engine.aggregate({ "label": "1B", "gst_incl": 44000.00, "formula": "1/11th" })
+// returns: { "label": "1B", "total": 4000.00, "noOverride": true }
+</code></pre>
+
+    <p>Pre-lodge check passes. The H1 gate fires:</p>
+
+    <pre><code>WORKPAPER: BAS — Q1 FY2027
+Entity: Summit Advisory Pty Ltd
+Period: 1 July 2026 – 30 September 2026
+Due: 28 October 2026 [VERIFY against ATO as at June 2026]
+
+G1 Total sales:           $330,000.00
+G2–G4:                          $0.00
+G10 Capital acquisitions:       $0.00
+G11 Non-capital acquisitions: $44,000.00
+
+1A GST on sales:           $30,000.00  [ITC engine — 1/11th; noOverride: true]
+1B GST on purchases:        $4,000.00  [ITC engine — 1/11th; noOverride: true]
+Net GST payable:           $26,000.00
+
+PRE-LODGE CHECK: PASS
+H1 GATE FIRED — Practitioner review and lodgement required.
+</code></pre>
+
+    <p><strong>What this illustrates:</strong> A pure-services business with all-taxable outputs and all-creditable inputs produces the simplest possible BAS: 1A from the ITC engine, 1B from the ITC engine, net GST is the difference. The H1 gate fires at lodgement regardless of how straightforward the BAS is — the gate is not conditional on complexity. Robert's BAS agent reviews, signs, and lodges through the Tax Agent Portal by 28 October.</p>
+  </div>
+
+  <div class="example">
+    <h4>Example 2 — Chloe: Quarterly BAS — Mixed Outputs (Taxable, GST-Free Exports, and Input-Taxed Rent)</h4>
+    <p><em>Assumed-fact illustration. All figures, entity names, and facts are fabricated for educational purposes. Verify against GSTA 1999, TASA 2009, and ATO guidance before relying on any classification, computation, or due date.</em></p>
+
+    <p>Chloe operates Coastal Artisan Foods Pty Ltd, a registered GST entity. In Q2 FY2027 (1 October 2026 to 31 December 2026), she invoices Australian retail customers $110,000 (GST-inclusive) for domestic food product sales (taxable), exports to a New Zealand buyer $30,000 (GST-exclusive, GST-free under s38-185 GSTA), and receives $6,600 per month in residential rent from a flat above her warehouse (input-taxed, s40-35 GSTA, three months = $19,800). The Q2 standard due date is 28 February 2027.</p>
+
+    <p>The gst-orchestrator classifies all three output streams:</p>
+
+    <pre><code>Task("supply-classifier-agent", {
+  "entity": "Coastal Artisan Foods Pty Ltd",
+  "transactions": [
+    { "id": "DOM-SALES", "desc": "Domestic food sales", "gst_incl": 110000.00, "classification": "taxable", "basis": "s9-5 GSTA", "confidence": "GREEN" },
+    { "id": "EXPORT-NZ", "desc": "Export to NZ buyer", "amount": 30000.00, "physical_export": true, "classification": "gst_free", "basis": "s38-185 GSTA", "confidence": "GREEN" },
+    { "id": "RENT-Q2", "desc": "Residential rent Q2", "amount": 19800.00, "classification": "input_taxed", "basis": "s40-35 GSTA", "confidence": "GREEN" }
+  ]
+})
+</code></pre>
+
+    <p>The bas-agent calls the ITC engine for 1A (taxable outputs only — GST-free and input-taxed outputs carry zero GST):</p>
+
+    <pre><code>itc-engine.aggregate({ "label": "1A", "gst_incl": 110000.00, "formula": "1/11th — taxable outputs only" })
+// returns: { "label": "1A", "total": 10000.00, "noOverride": true }
+
+itc-engine.aggregate({ "label": "1B", "gst_incl": 27500.00, "formula": "1/11th — creditable acquisitions only" })
+// returns: { "label": "1B", "total": 2500.00, "noOverride": true }
+</code></pre>
+
+    <p>G1 is the total of all sales — taxable (GST-inclusive), GST-free (GST-exclusive face value), and input-taxed: $110,000 + $30,000 + $19,800 = $159,800. The pre-lodge check passes. The H1 gate fires:</p>
+
+    <pre><code>WORKPAPER: BAS — Q2 FY2027
+Entity: Coastal Artisan Foods Pty Ltd
+Period: 1 October 2026 – 31 December 2026
+Due: 28 February 2027 [VERIFY against ATO as at June 2026 — NOT 28 January]
+
+G1 Total sales:           $159,800.00
+G2 Export sales:           $30,000.00  [s38-185 GSTA — GST-free]
+G3 Other GST-free:              $0.00
+G4 Input-taxed sales:      $19,800.00  [s40-35 GSTA — residential rent]
+G10 Capital acquisitions:       $0.00
+G11 Non-capital acquisitions: $27,500.00
+
+1A GST on sales:           $10,000.00  [ITC engine — 1/11th taxable only; noOverride: true]
+1B GST on purchases:        $2,500.00  [ITC engine — 1/11th creditable only; noOverride: true]
+Net GST payable:            $7,500.00
+
+PRE-LODGE CHECK: PASS
+H1 GATE FIRED — Practitioner review and lodgement required.
+</code></pre>
+
+    <p><strong>What this illustrates:</strong> When a business has multiple output types, G1 captures the full sales total while G2, G3, and G4 disaggregate the GST-free and input-taxed portions. Only the taxable portion drives 1A. Chloe's exports appear in G2 (GST-free, full ITC on inputs) and her residential rent appears in G4 (input-taxed, no ITC on inputs). The Q2 due date is 28 February 2027, confirmed by the bas-agent's deadline monitor — not 28 January.</p>
+  </div>
+
+  <div class="example">
+    <h4>Example 3 — Priya: Monthly BAS — Large Withholder with ITC Refund Position</h4>
+    <p><em>Assumed-fact illustration. All figures, entity names, and facts are fabricated for educational purposes. Verify against GSTA 1999, TASA 2009, and ATO guidance before relying on any classification, computation, or due date.</em></p>
+
+    <p>Priya is CFO of Northshore Manufacturing Pty Ltd, a large exporter of precision components. The company is a monthly BAS lodger (large withholder, PAYG withholding above $1 million per annum — verify threshold against ATO as at June 2026). For October 2026, the company exports $2.2 million of goods (GST-free, s38-185 GSTA) to the United States and Japan, and incurs $660,000 (GST-inclusive) in materials and manufacturing inputs (all creditable, tax invoices confirmed). Domestic sales are $55,000 (GST-inclusive, taxable).</p>
+
+    <p>The gst-orchestrator is invoked for the monthly cycle:</p>
+
+    <pre><code>/run gst-orchestrator --entity "Northshore Manufacturing Pty Ltd" --period 2026-10 --frequency monthly
+</code></pre>
+
+    <p>The bas-agent receives the classified transaction set and calls the ITC engine:</p>
+
+    <pre><code>itc-engine.aggregate({ "label": "1A", "gst_incl": 55000.00, "formula": "1/11th — domestic taxable sales" })
+// returns: { "label": "1A", "total": 5000.00, "noOverride": true }
+
+itc-engine.aggregate({ "label": "1B", "gst_incl": 660000.00, "formula": "1/11th — creditable manufacturing inputs" })
+// returns: { "label": "1B", "total": 60000.00, "noOverride": true }
+</code></pre>
+
+    <p>Net GST = 1A ($5,000) minus 1B ($60,000) = negative $55,000. The entity is entitled to a GST refund of $55,000 for October. The pre-lodge check passes. The H1 gate fires:</p>
+
+    <pre><code>WORKPAPER: BAS — October 2026 (Monthly)
+Entity: Northshore Manufacturing Pty Ltd
+Period: 1 October 2026 – 31 October 2026
+Due: 21 November 2026 [Monthly due date — VERIFY against ATO as at June 2026]
+
+G1 Total sales:         $2,255,000.00
+G2 Export sales:        $2,200,000.00  [s38-185 GSTA — GST-free]
+G3 Other GST-free:              $0.00
+G4 Input-taxed:                 $0.00
+G11 Non-capital acquisitions: $660,000.00
+
+1A GST on sales:            $5,000.00  [ITC engine — 1/11th taxable; noOverride: true]
+1B GST on purchases:       $60,000.00  [ITC engine — 1/11th creditable; noOverride: true]
+Net GST (REFUND):         -$55,000.00
+
+PRE-LODGE CHECK: PASS (16 tax invoices confirmed above $82.50)
+H1 GATE FIRED — Practitioner review and lodgement required.
+ATO refund of $55,000 will be credited to entity's ATO account on lodgement.
+</code></pre>
+
+    <p><strong>What this illustrates:</strong> Exporters frequently have a persistent 1B-exceeds-1A position because they make GST-free outputs (no 1A) while incurring creditable inputs (full 1B). Monthly lodgement is common for large exporters precisely because it allows them to recover ITC refunds monthly rather than quarterly. The ITC engine computes both labels correctly, the pre-lodge check confirms all 16 tax invoices, and the H1 gate fires for Priya's tax agent to review and lodge — and to claim the $55,000 ATO refund.</p>
+  </div>
+
+  <div class="example">
+    <h4>Example 4 — Nathan: BAS Pre-Lodge Check Failure — Uncleared AMBER Flag and Missing Tax Invoice</h4>
+    <p><em>Assumed-fact illustration. All figures, entity names, and facts are fabricated for educational purposes. Verify against GSTA 1999, TASA 2009, and ATO guidance before relying on any classification, computation, or due date.</em></p>
+
+    <p>Nathan operates Heathwood Build Co Pty Ltd, a registered GST entity in the construction sector. For Q3 FY2027 (1 January 2027 to 31 March 2027), the gst-orchestrator processes a transaction set that includes one AMBER-flagged item: a $165,000 (GST-inclusive) acquisition described as "fit-out works — mixed-use project" that requires apportionment between commercial (creditable) and residential (non-creditable) use. The flag was not cleared before the bas-agent was invoked. Additionally, one supplier invoice for $1,980 (GST-inclusive) was received but the entity has been unable to obtain a valid tax invoice from the supplier.</p>
+
+    <p>The bas-agent runs the pre-lodge check:</p>
+
+    <pre><code>bas-agent.pre_lodge_check({
+  "entity": "Heathwood Build Co Pty Ltd",
+  "period": "Q3 FY2027",
+  "itc_above_threshold": [
+    { "id": "PUR-FIT-0021", "amount_gst_incl": 165000.00, "tax_invoice": true, "amber_flag": true, "h3_cleared": false },
+    { "id": "PUR-SUP-0044", "amount_gst_incl": 1980.00, "tax_invoice": false }
+  ],
+  "amber_flags_uncleared": ["PUR-FIT-0021 — apportionment methodology not approved"]
+})
+// returns: {
+//   "totals_reconcile": true,
+//   "tax_invoices_confirmed": false,
+//   "failure_items": ["PUR-SUP-0044 — no valid tax invoice; ITC of $180.00 blocked"],
+//   "no_uncleared_amber": false,
+//   "failure_items_amber": ["PUR-FIT-0021 — H3 gate not cleared; ITC computation blocked"],
+//   "pre_lodge_check": "FAIL",
+//   "gate": "H1 — BLOCKED",
+//   "action": "BAS cannot be routed to H1 until pre-lodge check failures are resolved",
+//   "as_at": "2026-06"
+// }
+</code></pre>
+
+    <p>The bas-agent does not route the BAS to the H1 gate. It issues a blocked status with two resolution requirements:</p>
+
+    <pre><code>audit-trail-agent.record({
+  "event": "bas_pre_lodge_check_fail",
+  "entity": "Heathwood Build Co Pty Ltd",
+  "period": "Q3 FY2027",
+  "failures": [
+    { "type": "uncleared_amber", "item": "PUR-FIT-0021", "detail": "Apportionment not approved — H3 gate required before ITC engine call" },
+    { "type": "missing_tax_invoice", "item": "PUR-SUP-0044", "detail": "ITC of $180.00 blocked — no valid tax invoice above $82.50 threshold" }
+  ],
+  "gate_fired": "H1 — BLOCKED",
+  "resolution_required": [
+    "Practitioner must approve apportionment methodology for PUR-FIT-0021 (H3 gate clearance)",
+    "Obtain valid tax invoice from supplier for PUR-SUP-0044 or abandon ITC claim"
+  ],
+  "as_at": "2026-06"
+})
+</code></pre>
+
+    <p>Once the practitioner approves the apportionment (H3 gate cleared, ITC engine call released for PUR-FIT-0021) and either obtains the tax invoice or removes the ITC claim for PUR-SUP-0044, the bas-agent re-runs the pre-lodge check. On the second run, both issues are resolved, the check passes, and the H1 gate fires normally for Nathan's BAS agent to review and lodge.</p>
+
+    <p><strong>What this illustrates:</strong> The pre-lodge check is a hard stop, not a warning. An uncleared AMBER flag and a missing tax invoice both block the BAS from routing to the H1 gate. The bas-agent does not allow the ITC claim for the AMBER item to flow through without practitioner approval, and it does not allow the ITC claim on an uninvoiced purchase above $82.50 to proceed. These are not edge cases — they are predictable failure modes in construction practices where mixed-use acquisitions and delayed tax invoices are routine.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="11.8">8. Agent Interaction Map for BAS Preparation</h3>
+
+  <p>The BAS preparation workflow involves four agents. Their interactions are strictly sequenced:</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Step</th>
+        <th>Agent</th>
+        <th>Action</th>
+        <th>Output</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>1</td>
+        <td>gst-orchestrator</td>
+        <td>Reads transaction list, routes to supply-classifier-agent</td>
+        <td>Classified transaction set with confidence and gate flags</td>
+      </tr>
+      <tr>
+        <td>2</td>
+        <td>itc-engine</td>
+        <td>Computes 1A and 1B from classified outputs and inputs</td>
+        <td>Engine-computed label values with <code>noOverride: true</code></td>
+      </tr>
+      <tr>
+        <td>3</td>
+        <td>bas-agent</td>
+        <td>Assembles BAS labels, runs pre-lodge check, routes to H1</td>
+        <td>Completed BAS workpaper or blocked status with resolution requirements</td>
+      </tr>
+      <tr>
+        <td>4</td>
+        <td>audit-trail-agent</td>
+        <td>Records every classification, engine call, gate event, and pre-lodge check result</td>
+        <td>Machine-readable audit log for each BAS session</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The practitioner is not an agent — they are the H1 gate. They receive the completed workpaper, review it, and lodge. The audit-trail-agent records the practitioner's sign-off and lodgement confirmation as the final entry in the BAS session log.</p>
+
+  <div class="callout">
+    <p><strong>My take:</strong> The four-agent sequence is deliberately linear. There is no parallelism between the ITC engine call and the pre-lodge check — the check depends on engine output. There is no shortcut from classification to lodgement — the pre-lodge check must pass. Each step is a gate on the next. Practitioners who think agentic systems mean faster, looser workflows misunderstand the design. The system is faster at the computation and assembly steps. It is not looser at the compliance gates.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="11.9">9. Common Errors and How the bas-agent Catches Them</h3>
+
+  <p>BAS preparation errors fall into a small number of recurring categories. The bas-agent is designed to catch each of them at the pre-lodge check, not after lodgement.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Error</th>
+        <th>How it arises</th>
+        <th>bas-agent catch</th>
+        <th>Statutory basis</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>GST computed as 10% of GST-inclusive price</td>
+        <td>Manual calculation error; agent bypassing ITC engine</td>
+        <td>ITC engine enforces 1/11th; <code>noOverride: true</code> flag blocks manual figures</td>
+        <td>s9-70 GSTA</td>
+      </tr>
+      <tr>
+        <td>Residential rent in G3 (GST-free) instead of G4 (input-taxed)</td>
+        <td>Misclassification of s40-35 supply as Division 38</td>
+        <td>supply-classifier-agent enforces s40-35; G4 routing is mandatory for input-taxed outputs</td>
+        <td>s40-35 GSTA</td>
+      </tr>
+      <tr>
+        <td>Export sales in G4 (input-taxed) instead of G2 (GST-free)</td>
+        <td>Confusion between Division 38 and Division 40</td>
+        <td>supply-classifier-agent enforces s38-185 for physical exports; G2 routing is mandatory</td>
+        <td>s38-185 GSTA</td>
+      </tr>
+      <tr>
+        <td>ITC claimed without valid tax invoice (above $82.50)</td>
+        <td>Supplier delays, informal receipts, lost invoices</td>
+        <td>Pre-lodge check: <code>tax_invoice: false</code> above threshold blocks ITC; resolution required</td>
+        <td>Regulation 29-70.01 GSTR (verify)</td>
+      </tr>
+      <tr>
+        <td>Q2 due date recorded as 28 January instead of 28 February</td>
+        <td>Memory error; prior-year date</td>
+        <td>Deadline monitor hard-coded; 28 January for Q2 triggers a correction flag</td>
+        <td>ATO due date schedule (verify as at June 2026)</td>
+      </tr>
+      <tr>
+        <td>Uncleared AMBER flag flowing into BAS computation</td>
+        <td>Practitioner did not clear H3 gate before BAS assembly was initiated</td>
+        <td>Pre-lodge check: any uncleared AMBER flag blocks BAS routing to H1</td>
+        <td>s11-25, s11-30 GSTA (apportionment)</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout warning">
+    <p><strong>Critical anti-pattern:</strong> The most dangerous BAS error is a classification error that the bas-agent cannot catch because the upstream classifier was not called correctly. If a practitioner manually enters a G-label without running the gst-orchestrator, the bas-agent cannot validate the classification. The design requirement is clear: manual label entry bypasses the engine, and the bas-agent must flag any label populated without an engine session ID as requiring practitioner verification. Manual entry without engine provenance is a RED event.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="11.10">Summary — Chapter 11</h3>
+
+  <p>This chapter covered the full BAS workflow from label structure to lodgement gate:</p>
+
+  <ul>
+    <li>BAS labels: G1 (total sales), G2 (exports, GST-free), G3 (other GST-free), G4 (input-taxed), G10 (capital acquisitions), G11 (non-capital acquisitions). Key computed labels: 1A (GST on sales, ITC engine), 1B (GST on purchases, ITC engine). Net GST = 1A minus 1B.</li>
+    <li>Lodgement frequencies: monthly (large withholders, verify ATO threshold as at June 2026), quarterly (most businesses, the default), annual by election (small businesses, verify eligibility as at June 2026).</li>
+    <li>Quarterly due dates: Q1 28 October, Q2 28 February (not 28 January), Q3 28 April, Q4 28 July. Verify against ATO before relying. Tax agents receive extensions — verify with TPB and ATO as at June 2026.</li>
+    <li>Electronic lodgement: ATO Online Services for Business (self-lodgers) or Tax Agent Portal (agents). bas-agent produces a lodgement-ready package; practitioner submits.</li>
+    <li>H1 gate: mandatory at every BAS lodgement. BAS agent or registered tax agent only. The bas-agent cannot lodge. <code>suppressH1: false</code> — always.</li>
+    <li>bas-agent workflow: receives classified transaction set from gst-orchestrator, calls ITC engine for 1A and 1B, runs pre-lodge check (totals, tax invoices, gate clearance), routes to H1. Pre-lodge check failure blocks routing.</li>
+    <li>Pre-lodge check catches: missing tax invoices above $82.50, uncleared AMBER flags, reconciliation failures, and the Q2 date error.</li>
+  </ul>
+
+  <p>The BAS is where the full classification and computation pipeline is tested against regulatory reality. Every error that slips through the upstream pipeline will surface in the BAS — and every error the bas-agent catches in the pre-lodge check is one that the practitioner does not have to correct after an ATO audit.</p>
+
+  <div class="callout tip">
+    <p><strong>Next:</strong> Chapter 12 covers GST reconciliation — how the gst-orchestrator reconciles the BAS figures against the accounting ledger, how the audit-trail-agent produces the reconciliation workpaper, and how discrepancies between the BAS as lodged and the ledger trigger the amendment workflow under Division 19 GSTA.</p>
+  </div>
+</section>

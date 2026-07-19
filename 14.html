@@ -1,0 +1,692 @@
+<section class="content" id="chapter-14">
+  <h2 class="section-title"><span class="num">14</span> Annual Checklist, Prompt Pack, and Series Close</h2>
+  <p class="section-en">Master GST year-end checklist, 12+ prompt library, red-flag escalation matrix, and series navigation</p>
+  <p class="section-intro">Every system earns its right to exist at the end of the year. The agentic GST stack described across this series — the orchestrator, the classifier, the ITC engine, the BAS agent — must prove itself against the full year-end review cycle before you trust it with a lodgement. This chapter is the practitioner's toolkit: the master checklist you run before signing off, the prompt library you keep in your workflow, the escalation matrix that decides which H-gate fires, and the single-page stack view you hand to a new team member. All rates and thresholds cited as at June 2026 — verify before relying.</p>
+
+  <hr />
+
+  <h3 id="14.1">1. Master GST Year-End Checklist</h3>
+
+  <p>Run this checklist before every year-end sign-off, every BAS lodgement for a material period, and any time the ATO requests a review. The H-Gate column shows the minimum human oversight level required, using the canonical gate model defined in Chapter 1 §6: H1 means BAS lodgement, registration obligations, refund claims, or formal dispute handling — a BAS agent or registered tax agent must act. H2 means a formal objection or AAT/Federal Court proceeding — a registered tax agent (with legal counsel for litigation) is required. H3 means practitioner review of an AMBER classification — going concern, mixed-supply apportionment, margin scheme elections — before the agent proceeds.</p>
+
+  <div class="callout warning">
+    <p><strong>VERIFY:</strong> Registration thresholds, ITC apportionment rates, and record-keeping periods cited below are as at June 2026. The ATO may update thresholds and practice statements. Verify all figures against current GSTA 1999 provisions and ATO guidance before relying on them in a return or advice.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>GSTA Reference</th>
+        <th>Agent</th>
+        <th>H-Gate</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Registration status — threshold current, ABN active, and correct registration type confirmed</td>
+        <td>s23-5 (threshold $75,000; NFP $150,000 per s23-15)</td>
+        <td>gst-orchestrator</td>
+        <td>H1</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>Supply classification review — all transaction types for the period classified against GSTA sections; no unclassified or AMBER supplies remain</td>
+        <td>s9-5 (taxable), Div 38 (GST-free), Div 40 (input-taxed)</td>
+        <td>supply-classifier-agent</td>
+        <td>H3</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>ITC apportionment review — creditable purpose confirmed for all acquisitions; apportionment method documented and consistently applied</td>
+        <td>s11-5, s11-25 GSTA</td>
+        <td>itc-apportionment-agent (via ITC engine)</td>
+        <td>H3</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>Annual adjustment for capital acquisitions — actual use compared to intended use for all capital acquisitions above the threshold; adjustment calculated and returned via ITC engine</td>
+        <td>Div 129 GSTA</td>
+        <td>itc-apportionment-agent (via ITC engine)</td>
+        <td>H3</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>BAS reconciliation — GST on BAS reconciled to GST in financial statements; variances identified, routed, and resolved</td>
+        <td>s31-10 GSTA (returns)</td>
+        <td>bas-reconciliation-agent</td>
+        <td>H1</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>Margin scheme election status — for all property transactions where margin scheme applies: election agreed in writing before settlement, margin calculation verified via ITC engine</td>
+        <td>s75-5, s75-10 GSTA</td>
+        <td>margin-scheme-agent (via ITC engine)</td>
+        <td>H3</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>Going concern review — five statutory limbs checked for all property sales purporting to be GST-free going concerns: consideration, recipient registered (or required), written agreement in place, all things necessary supplied, supplier carries on until day of supply</td>
+        <td>s38-325(1), (2) GSTA</td>
+        <td>property-agent</td>
+        <td>H3</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>Cross-border obligations — non-resident digital service registration status checked; reverse-charge obligations reviewed for imported services</td>
+        <td>Div 83, Div 84 GSTA; s9-25 (connected with Australia); ATO simplified registration (administrative)</td>
+        <td>cross-border-agent</td>
+        <td>H1</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>GST group membership — members current and ATO notified of any changes; representative member identified; intra-group supplies excluded from BAS</td>
+        <td>Div 48 GSTA</td>
+        <td>gst-group-agent</td>
+        <td>H1</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>Tax invoice verification — all ITC claims above $82.50 (GST-inclusive) supported by a valid tax invoice meeting s29-70 GSTA requirements</td>
+        <td>s29-70 GSTA</td>
+        <td>itc-agent</td>
+        <td>H1</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>Record-keeping check — five years of GST records accessible and verifiable; electronic records meet s382-5 TAA requirements</td>
+        <td>s382-5 TAA 1953 (5 years)</td>
+        <td>gst-orchestrator</td>
+        <td>H1</td>
+        <td>&#x25a2;</td>
+      </tr>
+      <tr>
+        <td>Voluntary disclosure check — any known errors or omissions identified; voluntary disclosure package prepared before any ATO audit commences</td>
+        <td>TAA 1953 Sch 1 s 284-225; MT 2012/3; Practice Statement PS LA 2012/5</td>
+        <td>gst-orchestrator</td>
+        <td>H1</td>
+        <td>&#x25a2;</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The checklist is not optional compliance theatre. Each row maps to a failure mode I have seen in practice. The going concern row (H3) and the margin scheme row (H3) are the two that generate the largest unexpected liabilities. The voluntary disclosure row is the one practitioners most consistently skip — and the one the ATO most consistently notices. Run all twelve before signing off.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="14.2">2. The Prompt Library — 12 Ready-to-Use Prompts</h3>
+
+  <p>Each prompt below is production-ready. Copy it into your workflow, substitute the bracketed parameters, and route it to the named agent. The ITC engine handles all regulated computation — the prompts do not ask the agent to produce figures directly, only to prepare the inputs and retrieve the engine output.</p>
+
+  <div class="callout warning">
+    <p><strong>DETERMINISM-FIRST:</strong> None of these prompts ask an agent to compute a regulated GST figure independently. Every prompt that touches a monetary output routes through the ITC engine. If a prompt returns a figure without citing the engine, reject the output and rerun with an explicit engine-route instruction.</p>
+  </div>
+
+  <h4>Prompt 1 — Run full GST orchestration for a period</h4>
+
+  <pre><code>agent: gst-orchestrator
+task: run-period-review
+params:
+  entity_id: "[ENTITY_ABN]"
+  period: "[YYYY-MM-DD to YYYY-MM-DD]"
+  transaction_file: "[PATH_OR_REFERENCE]"
+instruction: |
+  Fan out the transaction list to supply-classifier-agent for classification.
+  Route all creditable acquisitions to itc-agent, then to itc-apportionment-agent.
+  All ITC figures must be computed by the ITC engine — do not produce figures independently.
+  Return a consolidated period summary with: supply type breakdown, total GST collected,
+  total ITC claimed, net GST position, and any AMBER or RED flags for practitioner review.
+  Cite the GSTA section for every supply classification.</code></pre>
+
+  <h4>Prompt 2 — Classify a specific supply type</h4>
+
+  <pre><code>agent: supply-classifier-agent
+task: classify-supply
+params:
+  supply_description: "[DESCRIPTION OF SUPPLY]"
+  consideration: "[AMOUNT AND CURRENCY]"
+  supplier_entity: "[ENTITY_ABN]"
+  recipient_entity: "[ENTITY_ABN_OR_CONSUMER]"
+instruction: |
+  Classify this supply under the GSTA 1999. Return:
+  1. Classification: taxable / GST-free / input-taxed / out-of-scope
+  2. GSTA section: the specific section governing this classification
+  3. Confidence: GREEN / AMBER / RED
+  4. Rationale: brief statutory basis
+  If classification is AMBER or RED, flag for H3 practitioner review.
+  Do not compute the GST amount — route to the ITC engine for that step.</code></pre>
+
+  <h4>Prompt 3 — Compute ITC for a creditable acquisition</h4>
+
+  <pre><code>agent: itc-agent
+task: compute-itc
+params:
+  acquisition_description: "[DESCRIPTION]"
+  gst_inclusive_price: "[AMOUNT]"
+  supplier_abn: "[ABN]"
+  tax_invoice_verified: [true/false]
+  creditable_purpose: "[FULL / PARTIAL — specify percentage if partial]"
+instruction: |
+  Prepare the ITC claim for this acquisition. Confirm:
+  1. The acquisition is a creditable acquisition under s11-5 GSTA
+  2. A valid tax invoice exists for claims above $82.50 (s29-70 GSTA)
+  3. The creditable purpose percentage is documented
+  Route the ITC computation to the ITC engine. Return the engine output with the
+  GSTA statutory basis. Do not produce the ITC figure independently.</code></pre>
+
+  <h4>Prompt 4 — Compute ITC apportionment for a mixed-use acquisition</h4>
+
+  <pre><code>agent: itc-apportionment-agent
+task: compute-apportionment
+params:
+  acquisition_description: "[DESCRIPTION]"
+  gst_inclusive_price: "[AMOUNT]"
+  taxable_use_percentage: "[ESTIMATED % — document basis]"
+  input_taxed_use_percentage: "[ESTIMATED %]"
+  private_use_percentage: "[ESTIMATED %]"
+  apportionment_method: "[DIRECT / TURNOVER / OTHER — specify]"
+instruction: |
+  Compute the creditable purpose percentage for this mixed-use acquisition under s11-25 GSTA.
+  Apply the documented apportionment method. Route the calculation to the ITC engine.
+  Return: creditable purpose percentage, ITC amount (from engine), GSTA basis, method applied.
+  Flag if actual use at year-end may require an adjustment under Division 129 GSTA.</code></pre>
+
+  <h4>Prompt 5 — Run margin scheme calculation</h4>
+
+  <pre><code>agent: margin-scheme-agent
+task: compute-margin-scheme-gst
+params:
+  property_description: "[ADDRESS OR TITLE REFERENCE]"
+  sale_price: "[AMOUNT]"
+  margin_basis: "[PURCHASE PRICE or VALUATION DATE and AMOUNT]"
+  election_in_writing: [true/false]
+  election_agreed_before_settlement: [true/false]
+instruction: |
+  Check the margin scheme preconditions:
+  1. Election agreed in writing on or before the making of the supply (s 75-5(1), (1A) GSTA)
+  2. Margin scheme available for this property type
+  3. Vendor's acquisition not ineligible for the margin scheme (s 75-5(2)-(3) GSTA)
+  4. Margin is sale price less acquisition cost (or approved valuation)
+  If all conditions met, route the GST computation to the ITC engine.
+  GST = the margin ÷ 11 (s 75-10(1) GSTA) — not 1/11th of the sale price, and never 10% of the margin.
+  Return: margin, GST on margin (from engine), GSTA basis.
+  If any condition fails, flag H3 and halt computation.</code></pre>
+
+  <h4>Prompt 6 — Check going concern five statutory limbs</h4>
+
+  <pre><code>agent: property-agent
+task: check-going-concern
+params:
+  vendor_entity: "[ENTITY_ABN]"
+  purchaser_entity: "[ENTITY_ABN]"
+  property_description: "[DESCRIPTION]"
+  enterprise_being_sold: "[DESCRIBE THE ENTERPRISE]"
+  consideration_present: [true/false]
+  purchaser_registered_or_required: [true/false]
+  written_agreement_in_place: [true/false]
+  all_things_necessary_supplied: [true/false]
+  supplier_carrying_on_enterprise_at_supply: [true/false]
+instruction: |
+  Check the five statutory limbs for a GST-free going concern under s38-325 GSTA:
+  1. The supply is for consideration (s 38-325(1)(a))
+  2. The recipient is registered or required to be registered (s 38-325(1)(b))
+  3. Both parties have agreed in writing that the supply is of a going concern (s 38-325(1)(c))
+  4. The supplier supplies all things necessary for the continued operation of the enterprise (s 38-325(2)(a))
+  5. The supplier carries on the enterprise until the day of the supply (s 38-325(2)(b))
+  All five limbs must be satisfied. If any limb fails, the supply is taxable.
+  Return: limb-by-limb result, overall classification, GSTA basis.
+  Flag H3 if any limb is not conclusively confirmed — do not assume.</code></pre>
+
+  <h4>Prompt 7 — Flag cross-border registration obligations</h4>
+
+  <pre><code>agent: cross-border-agent
+task: check-registration-obligations
+params:
+  entity_description: "[ENTITY NAME AND JURISDICTION]"
+  supply_types: "[LIST OF SUPPLY TYPES PROVIDED TO AUSTRALIAN CONSUMERS]"
+  australian_revenue_12_months: "[AMOUNT]"
+  current_registration_status: "[REGISTERED / NOT REGISTERED / UNKNOWN]"
+instruction: |
+  Review this non-resident entity's cross-border obligations under the GSTA 1999.
+  Check:
+  1. Whether supplies are connected with Australia under s9-25 GSTA
+  2. Whether the entity is required to register under Div 23 (threshold $75,000)
+  3. Whether the ATO's simplified GST registration system for non-resident suppliers applies (ATO administrative system — verify current ATO guidance; no GSTA division governs it)
+  4. Whether reverse-charge provisions apply to the Australian recipient (Div 84)
+  Flag any unregistered entity meeting the threshold as RED.
+  Return: registration status, applicable division, recommended action, H-gate.</code></pre>
+
+  <h4>Prompt 8 — Consolidate GST group BAS</h4>
+
+  <pre><code>agent: gst-group-agent
+task: consolidate-group-bas
+params:
+  representative_member_abn: "[ABN]"
+  group_members: ["[ABN1]", "[ABN2]", "[ABN3]"]
+  period: "[YYYY-MM-DD to YYYY-MM-DD]"
+instruction: |
+  Consolidate the GST group BAS for this period under Div 48 GSTA.
+  Confirm current group membership matches ATO notification records.
+  Exclude all intra-group supplies from the consolidated BAS.
+  Aggregate: total GST on taxable supplies (1A), total ITCs claimed (1B), net GST position.
+  All ITC figures must pass through the ITC engine.
+  Return the consolidated BAS workpaper and a member reconciliation showing each entity's
+  contribution. Flag any membership changes since last period as H1.</code></pre>
+
+  <h4>Prompt 9 — Prepare BAS for lodgement</h4>
+
+  <pre><code>agent: bas-agent
+task: prepare-bas
+params:
+  entity_id: "[ENTITY_ABN]"
+  period: "[YYYY-MM-DD to YYYY-MM-DD]"
+  lodgement_due: "[DATE]"
+  source_workpapers: "[REFERENCE TO PERIOD REVIEW OUTPUT]"
+instruction: |
+  Assemble the BAS workpaper for this period. Populate:
+  - G1: total sales
+  - G2: export sales (GST-free, Div 38)
+  - G3: other GST-free sales
+  - G4: input-taxed sales
+  - G10/G11: capital/non-capital acquisitions
+  - 1A: GST on sales (from ITC engine)
+  - 1B: GST credits (from ITC engine)
+  - Net GST: 1A minus 1B
+  All figures must be sourced from the ITC engine — do not produce independently.
+  Flag any label where source data is incomplete as AMBER.
+  Return the completed workpaper with source references for each label.</code></pre>
+
+  <h4>Prompt 10 — Run BAS reconciliation against financials</h4>
+
+  <pre><code>agent: bas-reconciliation-agent
+task: reconcile-bas
+params:
+  entity_id: "[ENTITY_ABN]"
+  period: "[YYYY-MM-DD to YYYY-MM-DD]"
+  bas_output: "[REFERENCE TO BAS WORKPAPER]"
+  financial_statements: "[REFERENCE TO GL OR TRIAL BALANCE]"
+instruction: |
+  Reconcile the GST on BAS to the GST account in the financial statements.
+  Identify all variances above $100. Categorise each variance as:
+  - Timing difference (reconciling item)
+  - Classification error (requires amendment)
+  - Missing supply (requires investigation)
+  Route classification errors to supply-classifier-agent for re-classification.
+  Flag any variance above $10,000 as RED and escalate to H1.
+  Return a reconciliation statement with variance listing and recommended actions.</code></pre>
+
+  <h4>Prompt 11 — Prepare voluntary disclosure package</h4>
+
+  <pre><code>agent: gst-orchestrator
+task: prepare-voluntary-disclosure
+params:
+  entity_id: "[ENTITY_ABN]"
+  error_description: "[DESCRIPTION OF ERROR OR OMISSION]"
+  periods_affected: ["[PERIOD1]", "[PERIOD2]"]
+  estimated_shortfall: "[AMOUNT]"
+instruction: |
+  Prepare a voluntary disclosure package for the ATO under TAA 1953 Sch 1 s 284-225 (guidance: MT 2012/3).
+  Include:
+  1. Description of the error and how it arose
+  2. Periods affected and corrected GST position (ITC engine figures)
+  3. Shortfall calculation (engine output only)
+  4. Statement that disclosure is before audit commencement
+  5. Request for shortfall interest charge (SIC) rather than penalty
+  Flag this task H1 — a registered tax agent must review and approve before lodgement.
+  Do not lodge. Return the draft package for practitioner review.</code></pre>
+
+  <h4>Prompt 12 — Generate audit-trail report for a period</h4>
+
+  <pre><code>agent: gst-orchestrator
+task: generate-audit-trail
+params:
+  entity_id: "[ENTITY_ABN]"
+  period: "[YYYY-MM-DD to YYYY-MM-DD]"
+  include_agents: ["supply-classifier-agent", "itc-agent", "bas-agent", "bas-reconciliation-agent"]
+instruction: |
+  Generate a complete audit trail for this period. For each agent invoked:
+  1. Record the prompt sent
+  2. Record the output received
+  3. Record the GSTA section cited for each classification
+  4. Record which figures passed through the ITC engine and the engine's output
+  5. Record any H-gate decisions and who approved them (name, role, date)
+  The audit trail must be sufficient for an ATO verification request.
+  Return a structured audit log ordered by: agent, task, timestamp, outcome.</code></pre>
+
+  <h4>Prompt 13 — Check annual adjustment for capital acquisition</h4>
+
+  <pre><code>agent: itc-apportionment-agent
+task: annual-adjustment
+params:
+  entity_id: "[ENTITY_ABN]"
+  acquisition_description: "[DESCRIPTION OF CAPITAL ACQUISITION]"
+  acquisition_date: "[DATE]"
+  original_intended_use_percentage: "[%]"
+  actual_use_percentage_year_end: "[%]"
+  original_itc_claimed: "[AMOUNT FROM ENGINE]"
+instruction: |
+  Check whether an adjustment is required under Division 129 GSTA.
+  Compare actual use at year-end to intended use at the time of acquisition.
+  If actual use differs from intended use, compute the adjustment via the ITC engine.
+  Return: original ITC, adjusted ITC (engine), difference, GSTA basis.
+  Flag adjustments above $5,000 as H3. Do not produce adjustment figures independently.</code></pre>
+
+  <h4>Prompt 14 — Flag RED/AMBER transactions for practitioner review</h4>
+
+  <pre><code>agent: gst-orchestrator
+task: flag-review-queue
+params:
+  entity_id: "[ENTITY_ABN]"
+  period: "[YYYY-MM-DD to YYYY-MM-DD]"
+  confidence_threshold: "AMBER"
+instruction: |
+  Review all classification outputs from supply-classifier-agent for this period.
+  Extract all transactions with confidence level AMBER or RED.
+  For each flagged transaction return:
+  1. Transaction reference and description
+  2. Current classification and GSTA section cited
+  3. Reason for AMBER/RED flag
+  4. Recommended H-gate (H1/H2/H3)
+  5. Next action for the practitioner
+  Sort by H-gate descending (H3 first). Do not resolve ambiguities — surface them.
+  Return as a structured review queue for the practitioner.</code></pre>
+
+  <hr />
+
+  <h3 id="14.3">3. Red-Flag Escalation Matrix</h3>
+
+  <p>The H1/H2/H3 gate system is the non-negotiable core of safe agentic GST practice. This matrix maps specific red flags to their supply context and the required response. When a flag fires, the gate determines who acts. The agent stops. The practitioner decides.</p>
+
+  <div class="callout warning">
+    <p><strong>H1/H2/H3 GATES:</strong> H1 — BAS lodgement, registration obligations, refund claims, formal disputes: a BAS agent or registered tax agent acts. H2 — formal objections and AAT/Federal Court proceedings: a registered tax agent, with legal counsel for litigation. H3 — practitioner review of AMBER classifications (going concern, mixed-supply apportionment, margin scheme elections) before the agent proceeds. No agent output bypasses the gate for its row. These are architectural constraints, not suggestions.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Red Flag</th>
+        <th>Supply Type / Context</th>
+        <th>H-Gate</th>
+        <th>Required Action</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Going concern transaction — any of the five statutory limbs unconfirmed</td>
+        <td>Property supply (s38-325 GSTA)</td>
+        <td>H3</td>
+        <td>Halt. Property-agent reports limb failure. Registered tax agent reviews. Do not classify as GST-free until all five limbs are confirmed.</td>
+      </tr>
+      <tr>
+        <td>Margin scheme election — not agreed in writing, or agreed after settlement</td>
+        <td>Property supply (s75-5 GSTA)</td>
+        <td>H3</td>
+        <td>Halt margin scheme calculation. Flag election as invalid. Registered tax agent reviews correct GST treatment — supply reverts to standard taxable supply; GST = 1/11th of GST-inclusive price.</td>
+      </tr>
+      <tr>
+        <td>Cross-border non-resident supplier — revenue above $75,000 threshold, not registered</td>
+        <td>Digital services / imported services (Div 83, Div 84 GSTA)</td>
+        <td>H1</td>
+        <td>Cross-border-agent flags. BAS agent or registered tax agent reviews registration obligation and whether simplified registration applies. Advise client in writing.</td>
+      </tr>
+      <tr>
+        <td>GST refund claim — 1B (ITC) exceeds 1A (GST on sales) by more than 20%</td>
+        <td>Any supply mix</td>
+        <td>H1</td>
+        <td>BAS-reconciliation-agent flags variance. BAS agent or registered tax agent reviews ITC apportionment and supply classification before lodgement. Document basis for refund claim.</td>
+      </tr>
+      <tr>
+        <td>High ITC-to-revenue ratio — ITCs claimed exceed 15% of total revenue (practice heuristic, not an ATO threshold)</td>
+        <td>Mixed-use or capital-intensive entities</td>
+        <td>H3</td>
+        <td>Itc-apportionment-agent reviews creditable purpose percentages. Practitioner confirms apportionment method is defensible before lodgement.</td>
+      </tr>
+      <tr>
+        <td>Missing tax invoice — ITC claim above $82.50 (GST-inclusive) without valid tax invoice</td>
+        <td>Creditable acquisition (s29-70 GSTA)</td>
+        <td>H1</td>
+        <td>Itc-agent flags claim. Practitioner obtains valid tax invoice before including ITC claim in BAS. If invoice cannot be obtained, ITC claim is disallowed.</td>
+      </tr>
+      <tr>
+        <td>Classification ambiguity — supply-classifier-agent returns AMBER confidence</td>
+        <td>Any supply type</td>
+        <td>H3</td>
+        <td>Supply-classifier-agent flags and halts. Practitioner reviews statutory basis. Consider ATO private ruling if ambiguity is material or recurring.</td>
+      </tr>
+      <tr>
+        <td>Prior period error — BAS reconciliation identifies classification error in a prior period</td>
+        <td>Any supply type</td>
+        <td>H1</td>
+        <td>BAS-reconciliation-agent flags. BAS agent or registered tax agent assesses amendment obligation (PS LA 2012/5). If shortfall, consider voluntary disclosure (TAA 1953 Sch 1 s 284-225) before ATO audit commences.</td>
+      </tr>
+      <tr>
+        <td>ATO verification request — ATO issues formal request for information or documents</td>
+        <td>Any</td>
+        <td>H1</td>
+        <td>All agent outputs halt pending review. BAS agent or registered tax agent coordinates response. Pull complete audit trail from gst-orchestrator for the relevant period.</td>
+      </tr>
+      <tr>
+        <td>Formal ATO audit — ATO issues audit commencement letter</td>
+        <td>Any</td>
+        <td>H1</td>
+        <td>All lodgements and amendments halt immediately. Registered tax agent and, if appropriate, legal counsel engaged. The pre-notification voluntary disclosure window closes at audit commencement.</td>
+      </tr>
+      <tr>
+        <td>Formal objection — entity disputes ATO assessment</td>
+        <td>Any</td>
+        <td>H2</td>
+        <td>Objection must be lodged by a registered tax agent within the applicable period — 4 years and one day from a GST assessment (60 days for reviewable decisions; verify the notice). Agent outputs may support objection documentation but do not constitute legal advice. Legal counsel review required for AAT or Federal Court proceedings.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="callout tip">
+    <p><strong>My take:</strong> The escalation matrix reads like bureaucracy until the day you need it. The going concern row and the audit commencement row are the two that determine whether a mistake stays manageable or becomes a formal dispute. The voluntary disclosure window closes at audit commencement — that is not a technicality, it is a cliff. Any agent that allows a lodgement or amendment after an audit has commenced without H1 approval is a liability, not an asset.</p>
+  </div>
+
+  <hr />
+
+  <h3 id="14.4">4. The Agentic Stack in One View</h3>
+
+  <p>The full stack described across this series operates as a coordinated system, not a set of independent tools. The orchestrator coordinates. The specialist agents classify, prepare, and flag. The ITC engine owns all regulated figures. No agent in the stack computes a GST figure independently. That constraint is architectural.</p>
+
+  <div class="callout note">
+    <p><strong>GSTA-GOVERNS:</strong> Every agent in this stack cites a GSTA 1999 section for every classification it returns. The engine's output includes the statutory basis. If a stack component returns a figure without a GSTA citation, the output is incomplete and must not be used.</p>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Agent</th>
+        <th>Role</th>
+        <th>What it computes</th>
+        <th>H-Gate (typical)</th>
+        <th>GSTA anchor</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>gst-orchestrator</td>
+        <td>Receives the transaction list, fans out to specialist agents, coordinates results, returns consolidated period output</td>
+        <td>Period summary, flag queue, audit trail — no regulated figures</td>
+        <td>H1 (coordination; voluntary disclosure; audit response)</td>
+        <td>General — coordinates across all divisions</td>
+      </tr>
+      <tr>
+        <td>supply-classifier-agent</td>
+        <td>Classifies each supply against the four GSTA supply types; returns GREEN/AMBER/RED confidence</td>
+        <td>Classification, statutory basis, confidence — no monetary figures</td>
+        <td>None (GREEN — autonomous); H3 (AMBER); halt — manual review (RED)</td>
+        <td>s9-5, Div 38, Div 40 GSTA</td>
+      </tr>
+      <tr>
+        <td>itc-agent</td>
+        <td>Prepares ITC claims for creditable acquisitions; verifies tax invoice status; routes to engine</td>
+        <td>Creditable acquisition confirmation, tax invoice status — figures from engine</td>
+        <td>H1 (standard claims); H3 (high-value or unusual claims)</td>
+        <td>s11-5, s29-70 GSTA</td>
+      </tr>
+      <tr>
+        <td>itc-apportionment-agent</td>
+        <td>Computes creditable purpose percentages for mixed-use acquisitions; flags annual adjustment obligations</td>
+        <td>Creditable purpose percentage and annual adjustment — all monetary figures from engine</td>
+        <td>H3</td>
+        <td>s11-25 GSTA; Div 129 GSTA</td>
+      </tr>
+      <tr>
+        <td>bas-agent</td>
+        <td>Assembles the BAS workpaper from period outputs; populates all labels; flags incomplete sources</td>
+        <td>BAS workpaper structure and label sourcing — figures from engine only</td>
+        <td>H1 (at lodgement)</td>
+        <td>s31-10 GSTA</td>
+      </tr>
+      <tr>
+        <td>margin-scheme-agent</td>
+        <td>Checks election conditions; verifies margin basis; computes GST on margin via engine</td>
+        <td>Election status, margin basis — GST figure from engine (margin ÷ 11)</td>
+        <td>H3</td>
+        <td>s75-5, s75-10 GSTA</td>
+      </tr>
+      <tr>
+        <td>cross-border-agent</td>
+        <td>Reviews non-resident registration obligations; flags reverse-charge positions</td>
+        <td>Registration status, obligation classification — no independent figures</td>
+        <td>H1</td>
+        <td>Div 83, Div 84, s9-25 GSTA</td>
+      </tr>
+      <tr>
+        <td>property-agent</td>
+        <td>Classifies property supply type; checks going concern conditions; coordinates with margin-scheme-agent</td>
+        <td>Supply classification, going concern five-limb checklist — no independent figures</td>
+        <td>H3 (going concern or margin scheme)</td>
+        <td>s38-325, Div 75 GSTA</td>
+      </tr>
+      <tr>
+        <td>gst-group-agent</td>
+        <td>Tracks group members; confirms ATO notification; excludes intra-group supplies; consolidates representative BAS</td>
+        <td>Group membership status, consolidated BAS structure — figures from engine</td>
+        <td>H1</td>
+        <td>Div 48 GSTA</td>
+      </tr>
+      <tr>
+        <td>bas-reconciliation-agent</td>
+        <td>Identifies variances between BAS and financial statements; categorises and routes for resolution</td>
+        <td>Variance listing, categorisation — no independent figures</td>
+        <td>H1 (variances above $10,000); minor items proceed without gate</td>
+        <td>s31-10 GSTA</td>
+      </tr>
+      <tr>
+        <td>ITC engine</td>
+        <td>The sole source of regulated GST figures in the stack — no agent computes independently</td>
+        <td>All monetary GST outputs: ITC amounts, apportionment results, margin scheme GST, annual adjustments</td>
+        <td>Not applicable — the engine is deterministic; its outputs are reviewed at H1/H2/H3 by the calling agent's gate</td>
+        <td>s9-70 (rate), s11-25 (apportionment), s75-10(1) (margin), Div 129 (annual adjustments) GSTA</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <hr />
+
+  <h3 id="14.5">5. Series Navigation</h3>
+
+  <p>This is Book 6 in the Agentic Accounting series. Each book in the series applies the same determinism-first architecture to a different area of Australian tax and accounting practice. The ITC engine concept, the H1/H2/H3 gate system, and the GSTA-GOVERNS principle are the constant spine across all six books — the subject matter changes, the architecture does not.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Book</th>
+        <th>Title</th>
+        <th>Focus</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Book 1</td>
+        <td>The Agentic Bookkeeper</td>
+        <td>Agentic systems for day-to-day accounting, bank reconciliation, and financial close</td>
+      </tr>
+      <tr>
+        <td>Book 2</td>
+        <td>The Agentic Tax Agent</td>
+        <td>Income tax compliance for individuals and small business — agent-assisted returns and review</td>
+      </tr>
+      <tr>
+        <td>Book 3</td>
+        <td>The Agentic Payroll Agent</td>
+        <td>Single Touch Payroll, superannuation, and payroll tax compliance in an agentic stack</td>
+      </tr>
+      <tr>
+        <td>Book 4</td>
+        <td>The Agentic SMSF Agent</td>
+        <td>Self-managed superannuation fund compliance, audit obligations, and investment rules</td>
+      </tr>
+      <tr>
+        <td>Book 5</td>
+        <td>The Agentic CFO</td>
+        <td>Management reporting, budgeting, cash flow forecasting, and board-ready output in agentic systems</td>
+      </tr>
+      <tr>
+        <td>Book 6</td>
+        <td>The Agentic GST Agent (this book)</td>
+        <td>GST classification, ITC apportionment, BAS preparation, property and cross-border GST</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>Each book is designed to stand alone. You do not need to read the series in order. If GST is your immediate problem, this book is complete. If you are building a full agentic accounting practice, the six books together cover the compliance cycle from transaction entry through to board reporting and tax lodgement.</p>
+
+  <hr />
+
+  <h3 id="14.6">6. Close</h3>
+
+  <p>Before running the stack, confirm that all four spine rules are active across every agent. These are the invariants that do not change between periods, entities, or agents. If any of them is disabled or bypassed — even temporarily — the stack is unsafe.</p>
+
+  <table>
+    <thead>
+      <tr>
+        <th>Spine Rule</th>
+        <th>What it means</th>
+        <th>Where it fires</th>
+        <th>What breaks if violated</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>DETERMINISM-FIRST</td>
+        <td>The ITC engine owns all regulated GST figures. No agent computes a monetary output independently.</td>
+        <td>Every agent that touches a figure — itc-agent, itc-apportionment-agent, bas-agent, margin-scheme-agent</td>
+        <td>Figures become non-deterministic. Two runs of the same transaction can produce different outputs. Audit trail fails.</td>
+      </tr>
+      <tr>
+        <td>H1/H2/H3 GATES</td>
+        <td>Every agent output is reviewed at the gate level set by its risk profile before it is used, lodged, or delivered to a client.</td>
+        <td>Every output that leaves the stack — BAS workpapers, classification outputs, voluntary disclosures, audit responses</td>
+        <td>Agent errors reach clients or the ATO without practitioner review. The stack becomes a liability.</td>
+      </tr>
+      <tr>
+        <td>VERIFY</td>
+        <td>All rates, thresholds, and statutory references are cited as at a specific date and must be verified before relying on them.</td>
+        <td>Every output that includes a rate or threshold — registration check, ITC claims, margin scheme computation</td>
+        <td>Stale rates produce incorrect GST figures. Stale thresholds produce incorrect registration advice.</td>
+      </tr>
+      <tr>
+        <td>GSTA-GOVERNS</td>
+        <td>Every supply classification cites the GSTA 1999 section. ATO guidance is secondary. Industry practice is not a citation.</td>
+        <td>Every classification from supply-classifier-agent, property-agent, cross-border-agent</td>
+        <td>Classifications without statutory basis are not defensible in audit or objection. The classification is incomplete.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <p>The agentic GST stack is not a shortcut. It is a more disciplined version of what good practitioners already do: classify every supply against the statute, document every credit against a creditable acquisition, reconcile every BAS to the financials, and escalate every ambiguity before it becomes an error in a return. The stack makes that discipline systematic and auditable. It does not make it optional.</p>
+
+  <p>Three things hold the stack together regardless of which agents you deploy, which period you are reviewing, or which entity is in scope. The ITC engine owns the figure — every regulated GST computation routes through it, and no agent produces a monetary output independently. The H1/H2/H3 gates determine who acts on that output — the agent stops, the practitioner decides, and the gate level matches the risk of getting it wrong. And GSTA-GOVERNS — every classification cites the Act, every output includes a statutory basis, and practitioner judgment is the final check before any output reaches a client or the ATO.</p>
+
+  <p>The checklist in this chapter does not expire. Run it at every year-end. Run it before every material lodgement. Run it when the ATO writes. The prompt library does not expire either — copy a prompt, substitute the parameters, route it to the named agent, and review the output against the H-gate for its row. The escalation matrix does not negotiate — when a flag fires, the gate applies, and the practitioner acts.</p>
+
+  <p>That is the Agentic GST Agent. The statute governs. The engine computes. The practitioner decides. Run it well.</p>
+
+</section>
